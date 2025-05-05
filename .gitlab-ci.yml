@@ -10,8 +10,8 @@
   # export private clé
   - export VAULT_ADDR="https://vault.factory.orange-business.com:8200"
   - export VAULT_TOKEN="$(vault write -field=token auth/sourcehub/login role=project-${CI_PROJECT_ID} jwt=${VAULT_ID_TOKEN})"
-  - export SSH_PRIVATE_KEY="$(vault read -field=MYRUNNER_SSH_PRIVATE_KEY ${TF_VAR_CI_PROJECT_ROOT_NAMESPACE}/CAV/${CAV_ID_TENANT}/VMs/obs_myrunner)"
-  - export BOT_CI="$(vault read -field=bot-ci ${TF_VAR_CI_PROJECT_ROOT_NAMESPACE}/CAV/${CAV_ID_TENANT}/service_accounts/bot-ci)"
+  - export SSH_PRIVATE_KEY="$(vault read -field=MYRUNNER_SSH_PRIVATE_KEY ${VAULT_ROOT_PATH}/CAV/${CAV_ID_TENANT}/VMs/obs_myrunner)" 
+
   
   - 'which ssh-agent || ( apk update && apk add openssh-client )'
   - eval $(ssh-agent -s)
@@ -27,15 +27,11 @@
     - ansible
 
 variables:
-  CUSTOMER_GIT_ROOT: ${CI_PROJECT_NAMESPACE/\/*/}
-  ANSIBLE_ROOT: ${CI_PROJECT_DIR}/ansible
-  VAULT_ROOT_PATH: 'prj_${CI_PROJECT_ROOT_NAMESPACE}'
-  TF_ROOT: ${CI_PROJECT_DIR}/terraform  
-  TF_ADDRESS: ${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/terraform/state/vms_client1
-  TF_VAR_CI_PROJECT_ID: ${CI_PROJECT_ID}
-  TF_VAR_VAULT_ID_TOKEN: ${VAULT_ID_TOKEN}
-  TF_VAR_CI_PROJECT_ROOT_NAMESPACE: 'prj_${CI_PROJECT_ROOT_NAMESPACE}'
-  TF_VAR_CAV_ID_TENANT: ${CAV_ID_TENANT}
+   ANSIBLE_ROOT: ${CI_PROJECT_DIR}/ansible
+   TF_VAR_CI_PROJECT_ID: ${CI_PROJECT_ID}  
+   VAULT_ROOT_PATH: 'prj_${CI_PROJECT_ROOT_NAMESPACE}'
+   TF_VAR_CAV_ID_TENANT: ${CAV_ID_TENANT}
+
 
 before_script:
     - *deploy
