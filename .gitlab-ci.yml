@@ -32,6 +32,8 @@ variables:
   VAULT_ROOT_PATH: 'prj_${CI_PROJECT_ROOT_NAMESPACE}'
 
 before_script:
+    - *deploy
+    - *authentification
     - git config --global url."https://gitlab-ci-token:$CI_JOB_TOKEN@sourcehub.orange-business.com".insteadOf https://sourcehub.orange-business.com
     - apk add --update curl jq
     - apk add --update --no-cache python3 && ln -sf python3 /usr/bin/python
@@ -62,8 +64,6 @@ retrieve_vm_passwords:
   extends: .image_and_tags
 
   script:
-    - *deploy
-    - *authentification
     - cd ${ANSIBLE_ROOT}
     - ls -l
     - apk add py3-pip
