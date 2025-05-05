@@ -6,14 +6,6 @@
   - setcap cap_ipc_lock= /usr/sbin/vault
   - apk update && apk add git
   - git config --global url."https://gitlab-ci-token:$CI_JOB_TOKEN@sourcehub.orange-business.com".insteadOf https://sourcehub.orange-business.com
-  - apk add py3-pip
-  - pip3 install hvac
-  - pip3 install pywinrm
-   # install module vault hashicord and others
-  - ansible-galaxy collection install ansible.posix community.general
-  - ansible-galaxy collection install community.hashi\_vault
-  - cd $ANSIBLE_ROOT
-
 .authentification: &authentification
   # export private clé
   - export VAULT_ADDR="https://vault.factory.orange-business.com:8200"
