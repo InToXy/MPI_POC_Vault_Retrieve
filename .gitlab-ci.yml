@@ -31,23 +31,11 @@ variables:
   ANSIBLE_ROOT: ${CI_PROJECT_DIR}/ansible
   VAULT_ROOT_PATH: 'prj_${CI_PROJECT_ROOT_NAMESPACE}'
 
-stages:
-  - retrieve_vm_passwords
-
-retrieve_vm_passwords:
-  stage: retrieve_vm_passwords
-  rules:
-    - if: $DELETE != "true"
-  id_tokens:
-    VAULT_ID_TOKEN:
-      aud: $CI_SERVER_URL
-
-  extends: .image_and_tags
-
-  before_script:
+before_script:
+    - git config --global url."https://gitlab-ci-token:$CI_JOB_TOKEN@sourcehub.orange-business.com".insteadOf https://sourcehub.orange-business.com
+    - apk add --update curl jq
+    - apk add --update --no-cache python3 && ln -sf python3 /usr/bin/python
     - export ANSIBLE_FORCE_COLOR=true
-    - *deploy
-    - *authentification
     
     # Définir les variables d'inventaire
     - INVENTORY_FILE="00hosts"
@@ -62,7 +50,20 @@ retrieve_vm_passwords:
     - echo "Interrogation des machines = ${TARGET_HOST}"
     - echo "Utilisateur = ${TARGET_USER}"
 
+stages:
+  - retrieve_vm_passwords
+
+retrieve_vm_passwords:
+  stage: retrieve_vm_passwords
+  id_tokens:
+    VAULT_ID_TOKEN:
+      aud: $CI_SERVER_URL
+
+  extends: .image_and_tags
+
   script:
+    - *deploy
+    - *authentification
     - cd ${ANSIBLE_ROOT}
     - ls -l
     - apk add py3-pip
