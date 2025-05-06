@@ -79,13 +79,6 @@
     # Création du ZIP chiffré avec vérification
     - name: Create encrypted ZIP
       block:
-        - name: Ensure zip is installed
-          package:
-            name: zip
-            state: present
-          become: true
-          when: ansible_pkg_mgr is defined
-
         - name: Check if password file exists
           stat:
             path: "{{ password_file.dest }}"
@@ -94,10 +87,9 @@
 
         - name: Create ZIP file
           shell: |
-            cd /tmp && \
-            zip -P "{{ lookup('env', 'ZIP_PASSWORD') }}" "passwords_{{ timestamp.stdout }}.zip" "passwords_{{ timestamp.stdout }}.txt"
+            cd /tmp && zip -P "{{ lookup('env', 'ZIP_PASSWORD') }}" "passwords_{{ timestamp.stdout }}.zip" "passwords_{{ timestamp.stdout }}.txt"
           args:
-            executable: /bin/bash
+            executable: /bin/sh
           when: pwd_file_stat.stat.exists is defined and pwd_file_stat.stat.exists
           register: zip_creation
 
