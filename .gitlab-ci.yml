@@ -5,9 +5,9 @@
   - setcap cap_ipc_lock= /usr/sbin/vault
   - apk update && apk add git
   - git config --global url."https://gitlab-ci-token:$CI_JOB_TOKEN@sourcehub.orange-business.com".insteadOf https://sourcehub.orange-business.com
-  - apk add py3-pip
-  - pip3 install hvac
-  - pip3 install pywinrm
+  # - apk add py3-pip
+  # - pip3 install hvac
+  # - pip3 install pywinrm
    # install module vault hashicord and others
   # - ansible-galaxy collection install ansible.posix community.general
   # - ansible-galaxy collection install community.hashi\_vault
@@ -75,11 +75,6 @@ retrieve_vm_passwords:
 
   script:
     - cd ${ANSIBLE_ROOT}
-    - ls -l
-    - apk add py3-pip
-    - pip3 install hvac
-    - pip3 install pywinrm
-
     # Récupérer les mots de passe depuis l'inventaire
     - |
       echo "Récupération des mots de passe sur les machines..."
