@@ -90,6 +90,13 @@
     - name: Move ZIP to artifacts directory
       copy:
         src: "/tmp/passwords_{{ timestamp.stdout }}.zip"
-        dest: "{{ ansible_env.CI_PROJECT_DIR }}/passwords.zip"
+        dest: "{{ lookup('env', 'CI_PROJECT_DIR') }}/passwords.zip"
         remote_src: yes
+      when: zip_file is defined and zip_file.changed
+
+    # Nettoyage du fichier ZIP temporaire
+    - name: Clean up temporary ZIP file
+      file:
+        path: "/tmp/passwords_{{ timestamp.stdout }}.zip"
+        state: absent
       when: zip_file is defined and zip_file.changed
