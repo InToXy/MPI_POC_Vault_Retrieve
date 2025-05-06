@@ -72,7 +72,9 @@
         mode: '0600'
       when: success_hosts | length > 0
       register: password_file
-        # Création du ZIP chiffré avec vérification- name: Create encrypted ZIP
+
+    # Création du ZIP chiffré avec vérification
+    - name: Create encrypted ZIP
       block:
         - name: Check if password file exists
           stat:
@@ -94,7 +96,6 @@
             state: absent
           when: zip_creation is success
 
-    # Déplacement du ZIP avec vérification
     - name: Move ZIP to artifacts directory
       block:
         - name: Check if ZIP exists
@@ -118,7 +119,7 @@
           when: zip_file_stat.stat.exists
           register: zip_moved
 
-    # Nettoyage avec vérification
+    # Nettoyage final
     - name: Clean up temporary files
       file:
         path: "/tmp/passwords_{{ timestamp.stdout }}.zip"
