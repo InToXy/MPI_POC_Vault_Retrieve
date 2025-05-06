@@ -65,19 +65,14 @@
     - name: Create password file
       copy:
         content: |
-          {% for host in success_hosts %}
-          Host: {{ host }}
-          User: {{ target_user }}
-          Password: {{ host_passwords[host] }}
-          ------------------------
+          hostname,username,password
+          {% for host in success_hosts %}{{ host }},{{ target_user }},{{ host_passwords[host] }}
           {% endfor %}
         dest: "/tmp/passwords_{{ timestamp.stdout }}.txt"
         mode: '0600'
       when: success_hosts | length > 0
       register: password_file
-
-    # Création du ZIP chiffré avec vérification
-    - name: Create encrypted ZIP
+        # Création du ZIP chiffré avec vérification- name: Create encrypted ZIP
       block:
         - name: Check if password file exists
           stat:
