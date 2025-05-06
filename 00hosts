@@ -1,7 +1,6 @@
 [all]
 Linux-Matheo ansible_host=172.25.69.40
 Win-Matheo ansible_host=172.25.69.48
-Test-ff ansible_host=172.25.69.48
 [windows]
 Win-Matheo ansible_host=172.25.69.48
 [linux]

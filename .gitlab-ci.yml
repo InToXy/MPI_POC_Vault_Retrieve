@@ -54,7 +54,9 @@ before_script:
     
     # Par défaut, on interroge toutes les machines et l'utilisateur "osadmin"
     - export TARGET_USER="${CI_TARGET_USER:-osadmin}"  # Si CI_TARGET_USER est défini dans GitLab, il sera utilisé, sinon "osadmin"
-    - export TARGET_HOSTS=$(awk '/^\[all\]/ {flag=1; next} /^\[/ {flag=0} flag && NF>=1 {print $1}' $INVENTORY_FILE)  # Récupère toutes les machines dans '00hosts'
+    
+    # Extraction des noms d'hôtes de la section [all] et conversion en liste formatée pour Ansible (séparée par des virgules)
+    - export TARGET_HOSTS=$(awk '/^\[all\]/ {flag=1; next} /^\[/ {flag=0} flag && NF>=1 {print $1}' $INVENTORY_FILE | tr '\n' ',' | sed 's/,$//')
     
     # Si une machine spécifique est définie via la variable GitLab, on l'utilise, sinon on interroge toutes les machines
     - export TARGET_HOST="${CI_TARGET_HOST:-$TARGET_HOSTS}"  # Si CI_TARGET_HOST est défini, il est utilisé, sinon toutes les machines sont incluses
