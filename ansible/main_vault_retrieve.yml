@@ -76,27 +76,55 @@
       when: success_hosts | length > 0
       register: password_file
 
-    # Création du ZIP chiffré
+    # Création du ZIP chiffré avec vérification
     - name: Create encrypted ZIP
-      shell: |
-        zip -P "{{ lookup('env', 'ZIP_PASSWORD') }}" "passwords_{{ timestamp.stdout }}.zip" "{{ password_file.dest }}"
-        rm -f "{{ password_file.dest }}"
-      args:
-        chdir: /tmp
-      when: password_file is defined and password_file.changed
-      register: zip_file
+      block:
+        - name: Check if password file exists
+          stat:
+            path: "{{ password_file.dest }}"
+          register: pwd_file_stat
+          when: password_file is defined and password_file.changed
 
-    # Déplacement du ZIP vers les artéfacts
+        - name: Create ZIP file
+          shell: |
+            cd /tmp && \
+            zip -P "{{ lookup('env', 'ZIP_PASSWORD') }}" "passwords_{{ timestamp.stdout }}.zip" "$(basename {{ password_file.dest }})"
+          when: pwd_file_stat.stat.exists is defined and pwd_file_stat.stat.exists
+          register: zip_creation
+
+        - name: Remove password file
+          file:
+            path: "{{ password_file.dest }}"
+            state: absent
+          when: zip_creation is success
+
+    # Déplacement du ZIP avec vérification
     - name: Move ZIP to artifacts directory
-      copy:
-        src: "/tmp/passwords_{{ timestamp.stdout }}.zip"
-        dest: "{{ lookup('env', 'CI_PROJECT_DIR') }}/passwords.zip"
-        remote_src: yes
-      when: zip_file is defined and zip_file.changed
+      block:
+        - name: Check if ZIP exists
+          stat:
+            path: "/tmp/passwords_{{ timestamp.stdout }}.zip"
+          register: zip_file_stat
 
-    # Nettoyage du fichier ZIP temporaire
-    - name: Clean up temporary ZIP file
+        - name: Create artifacts directory
+          file:
+            path: "{{ lookup('env', 'CI_PROJECT_DIR') }}"
+            state: directory
+            mode: '0755'
+          when: zip_file_stat.stat.exists
+
+        - name: Copy ZIP to artifacts
+          copy:
+            src: "/tmp/passwords_{{ timestamp.stdout }}.zip"
+            dest: "{{ lookup('env', 'CI_PROJECT_DIR') }}/passwords.zip"
+            remote_src: yes
+            mode: '0600'
+          when: zip_file_stat.stat.exists
+          register: zip_moved
+
+    # Nettoyage avec vérification
+    - name: Clean up temporary files
       file:
         path: "/tmp/passwords_{{ timestamp.stdout }}.zip"
         state: absent
-      when: zip_file is defined and zip_file.changed
+      when: zip_moved is defined and zip_moved.changed
