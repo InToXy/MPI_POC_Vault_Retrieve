@@ -1,7 +1,6 @@
 .deploy: &deploy
   # Installation des outils de base
-  - apk add sshpass  # Installation de sshpass pour l'authentification SSH automatisée
-  - apk add --no-cache vault libcap  # Installation de HashiCorp Vault et des capacités Linux
+  - apk add sshpass vault libcap zip  # Ajout de zip aux paquets à installer
   - setcap cap_ipc_lock= /usr/sbin/vault  # Configuration des permissions de mémoire pour Vault
   
   # Configuration de Git pour l'accès aux dépôts
