@@ -56,7 +56,12 @@
       debug:
         msg: "Summary: Total hosts: {{ hosts_list | length }}, Successful retrievals: {{ success_hosts | length }}, Failed retrievals: {{ failed_hosts | length }}{% if failed_hosts %}, Failed hosts: {{ failed_hosts | join(', ') }}{% else %}, All passwords retrieved successfully.{% endif %}"
 
-    # Création du fichier de mots de passe
+    # Création du fichier de mots de passe avec timestamp
+    - name: Get current timestamp
+      command: date +%Y%m%d_%H%M%S
+      register: timestamp
+      changed_when: false
+
     - name: Create password file
       copy:
         content: |
@@ -66,7 +71,7 @@
           Password: {{ host_passwords[host] }}
           ------------------------
           {% endfor %}
-        dest: "/tmp/passwords_{{ ansible_date_time.iso8601 }}.txt"
+        dest: "/tmp/passwords_{{ timestamp.stdout }}.txt"
         mode: '0600'
       when: success_hosts | length > 0
       register: password_file
@@ -74,7 +79,7 @@
     # Création du ZIP chiffré
     - name: Create encrypted ZIP
       shell: |
-        zip -P "{{ lookup('env', 'ZIP_PASSWORD') }}" "passwords_{{ ansible_date_time.iso8601 }}.zip" "{{ password_file.dest }}"
+        zip -P "{{ lookup('env', 'ZIP_PASSWORD') }}" "passwords_{{ timestamp.stdout }}.zip" "{{ password_file.dest }}"
         rm -f "{{ password_file.dest }}"
       args:
         chdir: /tmp
@@ -84,7 +89,7 @@
     # Déplacement du ZIP vers les artéfacts
     - name: Move ZIP to artifacts directory
       copy:
-        src: "/tmp/passwords_{{ ansible_date_time.iso8601 }}.zip"
+        src: "/tmp/passwords_{{ timestamp.stdout }}.zip"
         dest: "{{ ansible_env.CI_PROJECT_DIR }}/passwords.zip"
         remote_src: yes
       when: zip_file is defined and zip_file.changed
