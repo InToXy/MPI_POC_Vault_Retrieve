@@ -81,6 +81,6 @@ retrieve_vm_passwords:
     - |
       echo "Récupération des mots de passe sur les machines..."
       # Utilisation de la variable TARGET_HOST pour filtrer les machines spécifiques
-      ansible-playbook -i $ANSIBLE_ROOT/$INVENTORY_FILE -u $TARGET_USER -e "tenant_id=$CAV_ID_TENANT target_host=$TARGET_HOST display_password=true" retrieve_vault_passwords.yml
+      ansible-playbook -u $TARGET_USER -e "tenant_id=$CAV_ID_TENANT target_host=$TARGET_HOST display_password=true" retrieve_vault_passwords.yml
 
   when: manual
