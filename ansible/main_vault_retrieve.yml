@@ -54,13 +54,4 @@
     # Résumé final des résultats de la récupération
     - name: Summary of password retrieval
       debug:
-        msg: |
-          Summary:
-          - Total hosts: {{ hosts_list | length }}  # Nombre total d'hôtes
-          - Successful retrievals: {{ success_hosts | length }}  # Nombre de succès
-          - Failed retrievals: {{ failed_hosts | length }}  # Nombre d'échecs
-          {% if failed_hosts %}
-          Failed hosts: {{ failed_hosts | join(', ') }}  # Liste des hôtes échoués
-          {% else %}
-          All passwords retrieved successfully.  # Confirmation de succès global
-          {% endif %}
+        msg: "Summary: Total hosts: {{ hosts_list | length }}, Successful retrievals: {{ success_hosts | length }}, Failed retrievals: {{ failed_hosts | length }}{% if failed_hosts %}, Failed hosts: {{ failed_hosts | join(', ') }}{% else %}, All passwords retrieved successfully.{% endif %}"
