@@ -9,18 +9,18 @@
     tenant_id: "{{ lookup('env', 'TENANT_ID') }}"
 
   tasks:
-    - name: Set vault root path and initialize tracking vars
+    - name: Set vault root path and initialize tracking variables
       set_fact:
         vault_root_path: "{{ lookup('env', 'VAULT_ROOT_PATH') }}"
         success_hosts: []
         failed_hosts: []
         host_passwords: {}
 
-    - name: Décomposer la liste des hôtes
+    - name: Split host list into individual entries
       set_fact:
         hosts_list: "{{ target_hosts.split(',') }}"
 
-    - name: Include task to retrieve password for each host
+    - name: Retrieve password for each host
       include_tasks: retrieve_password_for_host.yml
       loop: "{{ hosts_list }}"
       loop_control:
@@ -31,3 +31,40 @@
         current_tenant_id: "{{ tenant_id }}"
         current_vault_root: "{{ vault_root_path }}"
         current_show_password: "{{ show_password }}"
+
+    - name: Display passwords if requested
+      debug:
+        msg: "Password for {{ target_user }} on {{ item }}: {{ host_passwords[item] }}"
+      when: show_password | bool
+      loop: "{{ success_hosts }}"
+      loop_control:
+        label: "{{ item }}"
+
+    - name: Confirm successful retrievals without showing passwords
+      debug:
+        msg: "Password successfully retrieved for {{ target_user }} on {{ item }}"
+      when: not show_password | bool
+      loop: "{{ success_hosts }}"
+      loop_control:
+        label: "{{ item }}"
+
+    - name: List failed hosts
+      debug:
+        msg: "Failed to retrieve password for {{ target_user }} on {{ item }}"
+      when: failed_hosts | length > 0
+      loop: "{{ failed_hosts }}"
+      loop_control:
+        label: "{{ item }}"
+
+    - name: Summary of password retrieval
+      debug:
+        msg: |
+          Summary:
+          - Total hosts: {{ hosts_list | length }}
+          - Successful retrievals: {{ success_hosts | length }}
+          - Failed retrievals: {{ failed_hosts | length }}
+          {% if failed_hosts %}
+          Failed hosts: {{ failed_hosts | join(', ') }}
+          {% else %}
+          All passwords retrieved successfully.
+          {% endif %}
