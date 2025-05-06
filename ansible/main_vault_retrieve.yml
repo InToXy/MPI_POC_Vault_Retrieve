@@ -1,70 +1,66 @@
 - name: Retrieve passwords from HashiCorp Vault
-  hosts: localhost
-  connection: local
-  gather_facts: no
+  hosts: localhost  # Exécution sur localhost
+  connection: local  # Connexion locale
+  gather_facts: no  # Ne pas collecter de faits système
   vars:
-    show_password: "{{ display_password | default(false) }}"
-    target_user: "{{ lookup('env', 'TARGET_USER') | default('osadmin') }}"
-    target_hosts: "{{ target_host | default(lookup('env', 'TARGET_HOST')) }}"
-    tenant_id: "{{ lookup('env', 'TENANT_ID') }}"
+    show_password: "{{ display_password | default(false) }}"  # Option pour afficher les mots de passe
+    target_user: "{{ lookup('env', 'TARGET_USER') | default('osadmin') }}"  # Utilisateur cible
+    target_hosts: "{{ target_host | default(lookup('env', 'TARGET_HOST')) }}"  # Liste des hôtes cibles
+    tenant_id: "{{ lookup('env', 'TENANT_ID') }}"  # ID du tenant
 
   tasks:
-    - name: Set vault root path and initialize tracking variables
+    # Initialisation des variables nécessaires pour le traitement
+    - name: Initialize variables
       set_fact:
-        vault_root_path: "{{ lookup('env', 'VAULT_ROOT_PATH') }}"
-        success_hosts: []
-        failed_hosts: []
-        host_passwords: {}
+        vault_root_path: "{{ lookup('env', 'VAULT_ROOT_PATH') }}"  # Chemin racine de Vault
+        success_hosts: []  # Liste des hôtes ayant réussi
+        failed_hosts: []  # Liste des hôtes ayant échoué
+        host_passwords: {}  # Dictionnaire pour stocker les mots de passe
+        hosts_list: "{{ target_hosts.split(',') }}"  # Conversion de la liste d'hôtes en tableau
 
-    - name: Split host list into individual entries
-      set_fact:
-        hosts_list: "{{ target_hosts.split(',') }}"
-
+    # Récupération des mots de passe pour chaque hôte
     - name: Retrieve password for each host
-      include_tasks: retrieve_password_for_host.yml
-      loop: "{{ hosts_list }}"
+      include_tasks: retrieve_password_for_host.yml  # Inclusion des tâches spécifiques pour chaque hôte
+      loop: "{{ hosts_list }}"  # Boucle sur chaque hôte
       loop_control:
-        loop_var: current_host
-        label: "{{ current_host }}"
+        loop_var: current_host  # Variable représentant l'hôte actuel
       vars:
-        current_target_user: "{{ target_user }}"
-        current_tenant_id: "{{ tenant_id }}"
-        current_vault_root: "{{ vault_root_path }}"
-        current_show_password: "{{ show_password }}"
+        current_target_user: "{{ target_user }}"  # Utilisateur cible
+        current_tenant_id: "{{ tenant_id }}"  # ID du tenant
+        current_vault_root: "{{ vault_root_path }}"  # Chemin racine de Vault
+        current_show_password: "{{ show_password }}"  # Option pour afficher les mots de passe
 
+    # Affichage des mots de passe si demandé
     - name: Display passwords if requested
       debug:
-        msg: "Password for {{ target_user }} on {{ item }}: {{ host_passwords[item] }}"
-      when: show_password | bool
-      loop: "{{ success_hosts }}"
-      loop_control:
-        label: "{{ item }}"
+        msg: "Password for {{ target_user }} on {{ item }}: {{ host_passwords[item] }}"  # Affichage du mot de passe
+      when: show_password | bool  # Condition pour afficher les mots de passe
+      loop: "{{ success_hosts }}"  # Boucle sur les hôtes ayant réussi
 
-    - name: Confirm successful retrievals without showing passwords
+    # Confirmation des récupérations réussies sans afficher les mots de passe
+    - name: Confirm successful retrievals
       debug:
-        msg: "Password successfully retrieved for {{ target_user }} on {{ item }}"
-      when: not show_password | bool
-      loop: "{{ success_hosts }}"
-      loop_control:
-        label: "{{ item }}"
+        msg: "Password successfully retrieved for {{ target_user }} on {{ item }}"  # Confirmation de succès
+      when: not show_password | bool  # Condition pour ne pas afficher les mots de passe
+      loop: "{{ success_hosts }}"  # Boucle sur les hôtes ayant réussi
 
+    # Liste des hôtes pour lesquels la récupération a échoué
     - name: List failed hosts
       debug:
-        msg: "Failed to retrieve password for {{ target_user }} on {{ item }}"
-      when: failed_hosts | length > 0
-      loop: "{{ failed_hosts }}"
-      loop_control:
-        label: "{{ item }}"
+        msg: "Failed to retrieve password for {{ target_user }} on {{ item }}"  # Affichage des échecs
+      when: failed_hosts | length > 0  # Condition pour afficher les échecs
+      loop: "{{ failed_hosts }}"  # Boucle sur les hôtes échoués
 
+    # Résumé final des résultats de la récupération
     - name: Summary of password retrieval
       debug:
         msg: |
           Summary:
-          - Total hosts: {{ hosts_list | length }}
-          - Successful retrievals: {{ success_hosts | length }}
-          - Failed retrievals: {{ failed_hosts | length }}
+          - Total hosts: {{ hosts_list | length }}  # Nombre total d'hôtes
+          - Successful retrievals: {{ success_hosts | length }}  # Nombre de succès
+          - Failed retrievals: {{ failed_hosts | length }}  # Nombre d'échecs
           {% if failed_hosts %}
-          Failed hosts: {{ failed_hosts | join(', ') }}
+          Failed hosts: {{ failed_hosts | join(', ') }}  # Liste des hôtes échoués
           {% else %}
-          All passwords retrieved successfully.
+          All passwords retrieved successfully.  # Confirmation de succès global
           {% endif %}
