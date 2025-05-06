@@ -55,3 +55,36 @@
     - name: Summary of password retrieval
       debug:
         msg: "Summary: Total hosts: {{ hosts_list | length }}, Successful retrievals: {{ success_hosts | length }}, Failed retrievals: {{ failed_hosts | length }}{% if failed_hosts %}, Failed hosts: {{ failed_hosts | join(', ') }}{% else %}, All passwords retrieved successfully.{% endif %}"
+
+    # Création du fichier de mots de passe
+    - name: Create password file
+      copy:
+        content: |
+          {% for host in success_hosts %}
+          Host: {{ host }}
+          User: {{ target_user }}
+          Password: {{ host_passwords[host] }}
+          ------------------------
+          {% endfor %}
+        dest: "/tmp/passwords_{{ ansible_date_time.iso8601 }}.txt"
+        mode: '0600'
+      when: success_hosts | length > 0
+      register: password_file
+
+    # Création du ZIP chiffré
+    - name: Create encrypted ZIP
+      shell: |
+        zip -P "{{ lookup('env', 'ZIP_PASSWORD') }}" "passwords_{{ ansible_date_time.iso8601 }}.zip" "{{ password_file.dest }}"
+        rm -f "{{ password_file.dest }}"
+      args:
+        chdir: /tmp
+      when: password_file is defined and password_file.changed
+      register: zip_file
+
+    # Déplacement du ZIP vers les artéfacts
+    - name: Move ZIP to artifacts directory
+      copy:
+        src: "/tmp/passwords_{{ ansible_date_time.iso8601 }}.zip"
+        dest: "{{ ansible_env.CI_PROJECT_DIR }}/passwords.zip"
+        remote_src: yes
+      when: zip_file is defined and zip_file.changed

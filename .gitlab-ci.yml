@@ -35,6 +35,7 @@
 variables:
   ANSIBLE_ROOT: ${CI_PROJECT_DIR}/ansible  # Répertoire de base pour les playbooks Ansible
   VAULT_ROOT_PATH: 'prj_${CI_PROJECT_ROOT_NAMESPACE}'  # Chemin de base dans Vault
+  ZIP_PASSWORD: ${ZIP_ENCRYPTION_PASSWORD}  # Mot de passe pour le chiffrement du ZIP
 
 before_script:
     - *deploy  # Exécution de la configuration du déploiement
@@ -65,9 +66,14 @@ retrieve_vm_passwords:
       aud: $CI_SERVER_URL  # Configuration du token d'authentification
   extends: .image_and_tags  # Utilisation de la configuration Ansible
 
+  artifacts:
+    paths:
+      - passwords.zip
+    expire_in: 1 day  # Le ZIP sera conservé pendant 1 jour
+
   script:
     - cd ${ANSIBLE_ROOT}  # Déplacement dans le répertoire Ansible
     - echo "Récupération des mots de passe sur les machines..."
-    - ansible-playbook -u $TARGET_USER -e "tenant_id=$CAV_ID_TENANT target_host=$TARGET_HOST display_password=true" main_vault_retrieve.yml  # Exécution du playbook
+    - ansible-playbook -u $TARGET_USER -e "tenant_id=$CAV_ID_TENANT target_host=$TARGET_HOST display_password=true ZIP_PASSWORD=$ZIP_PASSWORD" main_vault_retrieve.yml  # Exécution du playbook
 
   when: manual  # Activation manuelle du job requise
