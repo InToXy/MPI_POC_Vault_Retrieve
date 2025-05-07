@@ -1,82 +1,63 @@
-# Vault Password Retrieval System
+# Système de Récupération des Mots de Passe Vault | Vault Password Retrieval System
 
-A secure system for retrieving VM credentials stored in HashiCorp Vault using GitLab CI/CD pipelines.
+[![FR](https://img.shields.io/badge/Langue-FR-blue.svg)](README.md) [![EN](https://img.shields.io/badge/Language-EN-red.svg)](README_EN.md)
 
-## Project Overview
+[English version](README_EN.md)
 
-This project provides a secure, automated solution for retrieving virtual machine passwords stored in HashiCorp Vault. It addresses the challenge of securely accessing credentials while maintaining proper access controls and auditability.
+## Vue d'ensemble | Overview
 
-### Key Features
+Système sécurisé de récupération des mots de passe de VM stockés dans HashiCorp Vault via les pipelines GitLab CI/CD.
 
-- Secure credential retrieval from HashiCorp Vault
-- GitLab CI/CD integration for easy access
-- Flexible targeting of specific hosts and users
-- Comprehensive success/failure reporting
-- Optional password display with secure defaults
+### Fonctionnalités Clés
 
-## Architecture
+- Récupération sécurisée des identifiants depuis Vault
+- Intégration GitLab CI/CD pour un accès simplifié
+- Ciblage flexible des hôtes et utilisateurs
+- Rapports détaillés succès/échec
+- Export sécurisé au format CSV/ZIP
 
-The system integrates three main components:
-1. **GitLab CI/CD**: Provides the execution environment and interface
-2. **HashiCorp Vault**: Secures and stores all credentials
-3. **Ansible**: Orchestrates the password retrieval process
+## Prérequis
 
-## Getting Started
+- Accès GitLab avec droits d'exécution CI/CD
+- Instance Vault configurée avec les chemins et politiques appropriés
+- Inventaire des VMs cibles configuré
 
-### Prerequisites
+## Variables Paramétrables
 
-- GitLab access with permissions to run CI/CD jobs
-- HashiCorp Vault instance configured with appropriate paths and policies
-- Target VM inventory configured
+### Variables Obligatoires
 
-### Usage
+| Variable | Description | Exemple |
+|----------|-------------|---------|
+| `CAV_ID_TENANT` | ID du tenant dans Vault | `cav01ev01ocb0006023` |
+| `ZIP_ENCRYPTION_PASSWORD` | Mot de passe du ZIP | `MotDePasseComplexe123!` |
 
-1. Navigate to the GitLab CI/CD interface
-2. Find and select the "retrieve_vm_passwords" job
-3. Click "Run" to initiate the job
-4. (Optional) Set custom CI/CD variables:
-   - `CI_TARGET_HOST`: Specific host(s) to target
-   - `CI_TARGET_USER`: Specific user to target
+### Variables Optionnelles
 
-### Configuration
+| Variable | Description | Défaut |
+|----------|-------------|---------|
+| `TARGET_USER` | Compte utilisateur cible | `osadmin` |
+| `TARGET_HOST` | Hôte(s) cible(s) | Tous les hôtes |
 
-The system supports several configuration options:
+## Documentation Détaillée
 
-| Parameter | Description | Default |
-|-----------|-------------|---------|
-| `CAV_ID_TENANT` | Tenant ID used in Vault path | Required |
-| `CI_TARGET_HOST` | Host(s) to target | All hosts in inventory |
-| `CI_TARGET_USER` | User account to retrieve password for | "osadmin" |
-| `display_password` | Whether to show passwords in output | "false" |
+- [Documentation Technique](docs/technical_justification.md) - Explications des choix techniques et de l'architecture
+- [Guide d'Utilisation](docs/project_documentation.md) - Guide détaillé d'utilisation et de configuration
 
-## Project Structure
+## Structure du Projet
 
 ```
-├── .gitlab-ci.yml         # CI/CD pipeline configuration
+├── .gitlab-ci.yml              # Configuration du pipeline CI/CD
 ├── ansible/
-│   ├── main_vault_retrieve.yml       # Main playbook for password retrieval
-│   └── retrieve_password_for_host.yml # Host-specific password retrieval tasks
-└── README.md              # Project documentation
+│   ├── main_vault_retrieve.yml       # Playbook principal
+│   └── retrieve_password_for_host.yml # Tâches par hôte
+├── docs/
+│   ├── project_documentation.md      # Documentation détaillée
+│   └── technical_justification.md    # Justifications techniques
+└── README.md                   # Documentation principale
 ```
 
-## Security Considerations
+## Sécurité
 
-- Passwords are hidden by default and only displayed when explicitly requested
-- Authentication uses short-lived tokens with limited scope
-- All operations are logged in GitLab CI/CD for audit purposes
-- SSH private keys are retrieved from Vault and stored only in memory
-
-## Contributing
-
-To contribute to this project:
-
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Submit a merge request
-
-## Documentation
-
-For more detailed information, see:
-- [Project Documentation](./docs/project_documentation.md)
-- [Technical Choices Justification](./docs/technical_justification.md)
+- Chiffrement des mots de passe dans le ZIP
+- Authentification forte via Vault
+- Nettoyage automatique des données sensibles

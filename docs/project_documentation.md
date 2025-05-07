@@ -81,3 +81,80 @@ prj_${CI_PROJECT_ROOT_NAMESPACE}/CAV/${CAV_ID_TENANT}/VMs/${VM_NAME}/users_syste
 | `TF_VAR_CAV_ID_TENANT` | Tenant ID | Set from `CAV_ID_TENANT` |
 | `TARGET_USER` | Target user account | `osadmin` (can be overridden with `CI_TARGET_USER`) |
 | `TARGET_HOST` | List of target hosts | All hosts in inventory (can be overridden with `CI_TARGET_HOST`) |
+
+# Guide d'Utilisation - Système de Récupération des Mots de Passe
+
+## Configuration Initiale
+
+### 1. Variables GitLab CI/CD
+
+Configurez les variables suivantes dans `Settings > CI/CD > Variables` :
+
+| Variable | Description | Obligatoire |
+|----------|-------------|-------------|
+| `CAV_ID_TENANT` | ID du tenant Vault | Oui |
+| `VAULT_ROOT_PATH` | Chemin racine Vault | Oui |
+| `ZIP_ENCRYPTION_PASSWORD` | Mot de passe ZIP | Oui |
+
+### 2. Permissions Vault
+
+Assurez-vous d'avoir les politiques Vault suivantes :
+```hcl
+path "${VAULT_ROOT_PATH}/CAV/${CAV_ID_TENANT}/VMs/*" {
+  capabilities = ["read"]
+}
+```
+
+## Utilisation
+
+### Exécution Standard
+
+1. Accédez à `CI/CD > Pipelines`
+2. Cliquez sur "Run Pipeline"
+3. Remplissez les variables si nécessaire
+4. Exécutez le pipeline
+
+### Personnalisation
+
+Pour cibler des hôtes spécifiques :
+```bash
+TARGET_HOST=serveur1,serveur2
+TARGET_USER=utilisateur_specifique
+```
+
+### Récupération des Résultats
+
+1. Allez dans `CI/CD > Jobs`
+2. Téléchargez l'artéfact `passwords.zip`
+3. Utilisez le `ZIP_ENCRYPTION_PASSWORD` pour déchiffrer
+
+## Format des Fichiers
+
+### Structure CSV
+```csv
+hostname,username,password
+serveur1,osadmin,motdepasse1
+serveur2,osadmin,motdepasse2
+```
+
+## Dépannage
+
+### Erreurs Courantes
+
+1. **Accès Refusé Vault**
+   - Vérifiez les permissions Vault
+   - Validez le token d'authentification
+
+2. **Hôte Non Trouvé**
+   - Vérifiez le nom d'hôte
+   - Validez l'inventaire
+
+3. **Échec de Création ZIP**
+   - Vérifiez les permissions
+   - Validez l'espace disque
+
+## Support
+
+Pour toute assistance :
+- Créez une issue dans GitLab
+- Contactez l'équipe support
