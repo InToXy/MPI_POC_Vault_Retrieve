@@ -84,77 +84,68 @@ prj_${CI_PROJECT_ROOT_NAMESPACE}/CAV/${CAV_ID_TENANT}/VMs/${VM_NAME}/users_syste
 
 # Guide d'Utilisation - Système de Récupération des Mots de Passe
 
+## Vue d'ensemble
+Ce projet fournit un mécanisme sécurisé pour récupérer les mots de passe des machines virtuelles (VM) stockés dans HashiCorp Vault via les pipelines GitLab CI/CD, permettant un accès contrôlé et auditable.
+
+## Architecture
+Le système comprend les composants suivants :
+
+1. **Pipeline GitLab CI/CD** : Interface utilisateur et environnement d'exécution
+2. **HashiCorp Vault** : Stockage sécurisé des identifiants
+3. **Playbooks Ansible** : Orchestration du processus de récupération
+
 ## Configuration Initiale
 
 ### 1. Variables GitLab CI/CD
 
-Configurez les variables suivantes dans `Settings > CI/CD > Variables` :
+Configurez ces variables dans `Settings > CI/CD > Variables` :
 
-| Variable | Description | Obligatoire |
-|----------|-------------|-------------|
-| `CAV_ID_TENANT` | ID du tenant Vault | Oui |
-| `VAULT_ROOT_PATH` | Chemin racine Vault | Oui |
-| `ZIP_ENCRYPTION_PASSWORD` | Mot de passe ZIP | Oui |
+| Variable | Description | Exemple | Requis |
+|----------|-------------|---------|---------|
+| `CAV_ID_TENANT` | ID du tenant Vault | `cav01ev01ocb0006023` | Oui |
+| `ZIP_ENCRYPTION_PASSWORD` | Mot de passe du ZIP | `MotDePasseComplexe123!` | Oui |
 
-### 2. Permissions Vault
+### 2. Variables Optionnelles
 
-Assurez-vous d'avoir les politiques Vault suivantes :
-```hcl
-path "${VAULT_ROOT_PATH}/CAV/${CAV_ID_TENANT}/VMs/*" {
-  capabilities = ["read"]
-}
-```
+| Variable | Description | Défaut |
+|----------|-------------|---------|
+| `TARGET_USER` | Compte utilisateur cible | `osadmin` |
+| `TARGET_HOST` | Hôte(s) cible(s) | Tous les hôtes |
 
 ## Utilisation
 
 ### Exécution Standard
 
-1. Accédez à `CI/CD > Pipelines`
-2. Cliquez sur "Run Pipeline"
-3. Remplissez les variables si nécessaire
-4. Exécutez le pipeline
-
-### Personnalisation
-
-Pour cibler des hôtes spécifiques :
-```bash
-TARGET_HOST=serveur1,serveur2
-TARGET_USER=utilisateur_specifique
-```
+1. Allez dans `CI/CD > Pipelines`
+2. Sélectionnez le job "retrieve_vm_passwords"
+3. Cliquez sur "Run Pipeline"
+4. Les mots de passe seront exportés dans un fichier ZIP chiffré
 
 ### Récupération des Résultats
 
-1. Allez dans `CI/CD > Jobs`
-2. Téléchargez l'artéfact `passwords.zip`
-3. Utilisez le `ZIP_ENCRYPTION_PASSWORD` pour déchiffrer
+1. Dans `CI/CD > Jobs` :
+   - Téléchargez l'artéfact `passwords.zip`
+   - Utilisez le mot de passe ZIP défini pour déchiffrer
 
-## Format des Fichiers
+### Format des Fichiers
 
-### Structure CSV
+Le fichier CSV contient trois colonnes :
 ```csv
 hostname,username,password
 serveur1,osadmin,motdepasse1
 serveur2,osadmin,motdepasse2
 ```
 
-## Dépannage
+## Sécurité
 
-### Erreurs Courantes
+- Mots de passe uniquement disponibles dans le ZIP chiffré
+- Authentification forte via Vault
+- Nettoyage automatique des données temporaires
+- Logs d'audit détaillés
 
-1. **Accès Refusé Vault**
-   - Vérifiez les permissions Vault
-   - Validez le token d'authentification
+## Structure des Chemins
 
-2. **Hôte Non Trouvé**
-   - Vérifiez le nom d'hôte
-   - Validez l'inventaire
-
-3. **Échec de Création ZIP**
-   - Vérifiez les permissions
-   - Validez l'espace disque
-
-## Support
-
-Pour toute assistance :
-- Créez une issue dans GitLab
-- Contactez l'équipe support
+Les chemins Vault suivent ce modèle :
+```
+${VAULT_ROOT_PATH}/CAV/${CAV_ID_TENANT}/VMs/${VM_NAME}/users_system/${USERNAME}
+```

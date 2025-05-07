@@ -38,6 +38,11 @@ A secure system for retrieving VM credentials stored in HashiCorp Vault using Gi
 | `TARGET_USER` | Target user account | `osadmin` |
 | `TARGET_HOST` | Target host(s) | All hosts |
 
+## Detailed Documentation
+
+- [Technical Documentation](docs/technical_justification_en.md) - Technical choices and architecture explanations
+- [User Guide](docs/project_documentation_en.md) - Detailed usage and configuration guide
+
 ## Project Structure
 
 ```
@@ -56,3 +61,5 @@ A secure system for retrieving VM credentials stored in HashiCorp Vault using Gi
 - Password encryption in ZIP
 - Strong authentication via Vault
 - Automatic sensitive data cleanup
+
+

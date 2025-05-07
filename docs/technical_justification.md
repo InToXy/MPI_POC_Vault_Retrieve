@@ -9,11 +9,6 @@ Ce document détaille les choix techniques concernant l'utilisation d'Ansible et
 ### 1. Ansible comme Outil d'Orchestration
 
 #### Avantages Clés
-- **Idempotence**: 
-  - Garantie de résultats cohérents à chaque exécution
-  - Gestion fiable des états et des erreurs
-  - Reprise possible en cas d'échec
-
 - **Modularité**: 
   - Organisation en tâches réutilisables
   - Séparation claire des responsabilités
@@ -89,4 +84,3 @@ Ce document détaille les choix techniques concernant l'utilisation d'Ansible et
 ### Sécurité
 - Protection des données sensibles
 - Gestion sécurisée des fichiers
-- Logs d'audit détaillés
