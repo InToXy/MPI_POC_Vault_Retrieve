@@ -17,7 +17,7 @@
   
   # Variables globales du playbook
   vars:
-    show_password: "{{ display_password | default(false) }}"  # Contrôle l'affichage des mots de passe dans les logs
+    show_password: false  # Désactivation permanente de l'affichage des mots de passe
     target_user: "{{ lookup('env', 'TARGET_USER') | default('osadmin') }}"  # Utilisateur cible (par défaut: osadmin)
     target_hosts: "{{ target_host | default(lookup('env', 'TARGET_HOST')) }}"  # Liste des hôtes à traiter
     tenant_id: "{{ lookup('env', 'TENANT_ID') }}"  # Identifiant du tenant dans Vault
@@ -56,25 +56,16 @@
     # 3. Affichage des résultats
     ############################################################################
     
-    # Affichage des mots de passe si autorisé
-    - name: Display passwords if requested
-      debug:
-        msg: "Password for {{ target_user }} on {{ item }}: {{ host_passwords[item] }}"
-      when: show_password | bool
-      loop: "{{ success_hosts }}"
-      no_log: "{{ not show_password | bool }}"  # Masquage dans les logs si non autorisé
-
     # Confirmation des succès sans afficher les mots de passe
     - name: Confirm successful retrievals
       debug:
-        msg: "Password successfully retrieved for {{ target_user }} on {{ item }}"
-      when: not show_password | bool
+        msg: "Mot de passe récupéré avec succès pour {{ target_user }} sur {{ item }}"
       loop: "{{ success_hosts }}"
 
     # Liste des échecs
     - name: List failed hosts
       debug:
-        msg: "Failed to retrieve password for {{ target_user }} on {{ item }}"
+        msg: "Échec de récupération du mot de passe pour {{ target_user }} sur {{ item }}"
       when: failed_hosts | length > 0
       loop: "{{ failed_hosts }}"
 
@@ -82,12 +73,12 @@
     - name: Summary of password retrieval
       debug:
         msg: >-
-          Summary: 
-          Total hosts: {{ hosts_list | length }}, 
-          Successful retrievals: {{ success_hosts | length }}, 
-          Failed retrievals: {{ failed_hosts | length }}
-          {% if failed_hosts %}Failed hosts: {{ failed_hosts | join(', ') }}
-          {% else %}All passwords retrieved successfully.{% endif %}
+          Résumé: 
+          Total des hôtes: {{ hosts_list | length }}, 
+          Récupérations réussies: {{ success_hosts | length }}, 
+          Échecs: {{ failed_hosts | length }}
+          {% if failed_hosts %}Hôtes en échec: {{ failed_hosts | join(', ') }}
+          {% else %}Tous les mots de passe ont été récupérés avec succès.{% endif %}
 
     ############################################################################
     # 4. Export sécurisé des mots de passe
