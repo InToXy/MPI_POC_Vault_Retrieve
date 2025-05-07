@@ -16,21 +16,6 @@ Système sécurisé de récupération des mots de passe de VM stockés dans Hash
 - Rapports détaillés succès/échec
 - Export sécurisé au format CSV/ZIP
 
-## Schéma Fonctionnel
-
-![Schéma fonctionnel](docs/schema_fonctionnel.png)
-
-Le schéma ci-dessus illustre le flux de travail complet du système :
-- **Système** (GitLab CI/CD) : Gestion du pipeline et des variables
-- **Stockage** (HashiCorp Vault) : Stockage sécurisé des mots de passe
-- **Processus** (Ansible) : Orchestration et traitement des données
-
-### Flux de Travail
-1. Démarrage par l'utilisateur
-2. Authentification auprès de Vault
-3. Récupération des mots de passe
-4. Génération des fichiers sécurisés
-5. Livraison du ZIP chiffré
 
 ## Prérequis
 
@@ -53,6 +38,22 @@ Le schéma ci-dessus illustre le flux de travail complet du système :
 |----------|-------------|---------|
 | `TARGET_USER` | Compte utilisateur cible | `osadmin` |
 | `TARGET_HOST` | Hôte(s) cible(s) | Tous les hôtes |
+
+## Schéma Fonctionnel
+
+![Schéma fonctionnel](docs/schema_fonctionnel.png)
+
+Le schéma ci-dessus illustre le flux de travail complet du système :
+- **Système** (GitLab CI/CD) : Gestion du pipeline et des variables
+- **Stockage** (HashiCorp Vault) : Stockage sécurisé des mots de passe
+- **Processus** (Ansible) : Orchestration et traitement des données
+
+### Flux de Travail
+1. Démarrage par l'utilisateur
+2. Authentification auprès de Vault
+3. Récupération des mots de passe
+4. Génération des fichiers sécurisés
+5. Livraison du ZIP chiffré
 
 ## Documentation Détaillée
 
