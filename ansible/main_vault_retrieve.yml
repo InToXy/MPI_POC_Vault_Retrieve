@@ -1,67 +1,105 @@
+################################################################################
+# Playbook de récupération des mots de passe depuis HashiCorp Vault
+# 
+# Objectif : Ce playbook permet de récupérer de manière sécurisée les mots de passe
+# stockés dans HashiCorp Vault pour une liste d'hôtes donnée.
+#
+# Utilisation : 
+# - Exécution locale uniquement
+# - Nécessite des droits d'accès à Vault
+# - Produit un fichier ZIP chiffré contenant les mots de passe
+################################################################################
+
 - name: Retrieve passwords from HashiCorp Vault
-  hosts: localhost  # Exécution sur localhost
-  connection: local  # Connexion locale
-  gather_facts: no  # Ne pas collecter de faits système
+  hosts: localhost
+  connection: local
+  gather_facts: no  # Optimisation : pas besoin des facts Ansible
+  
+  # Variables globales du playbook
   vars:
-    show_password: "{{ display_password | default(false) }}"  # Option pour afficher les mots de passe
-    target_user: "{{ lookup('env', 'TARGET_USER') | default('osadmin') }}"  # Utilisateur cible
-    target_hosts: "{{ target_host | default(lookup('env', 'TARGET_HOST')) }}"  # Liste des hôtes cibles
-    tenant_id: "{{ lookup('env', 'TENANT_ID') }}"  # ID du tenant
+    show_password: "{{ display_password | default(false) }}"  # Contrôle l'affichage des mots de passe dans les logs
+    target_user: "{{ lookup('env', 'TARGET_USER') | default('osadmin') }}"  # Utilisateur cible (par défaut: osadmin)
+    target_hosts: "{{ target_host | default(lookup('env', 'TARGET_HOST')) }}"  # Liste des hôtes à traiter
+    tenant_id: "{{ lookup('env', 'TENANT_ID') }}"  # Identifiant du tenant dans Vault
 
   tasks:
-    # Initialisation des variables nécessaires pour le traitement
+    ############################################################################
+    # 1. Initialisation
+    ############################################################################
+    
+    # Initialisation des variables de suivi
     - name: Initialize variables
       set_fact:
-        vault_root_path: "{{ lookup('env', 'VAULT_ROOT_PATH') }}"  # Chemin racine de Vault
-        success_hosts: []  # Liste des hôtes ayant réussi
-        failed_hosts: []  # Liste des hôtes ayant échoué
-        host_passwords: {}  # Dictionnaire pour stocker les mots de passe
+        vault_root_path: "{{ lookup('env', 'VAULT_ROOT_PATH') }}"  # Chemin racine dans Vault
+        success_hosts: []  # Liste des hôtes traités avec succès
+        failed_hosts: []  # Liste des hôtes en échec
+        host_passwords: {}  # Stockage temporaire des mots de passe
         hosts_list: "{{ target_hosts.split(',') }}"  # Conversion de la liste d'hôtes en tableau
 
-    # Récupération des mots de passe pour chaque hôte
+    ############################################################################
+    # 2. Récupération des mots de passe
+    ############################################################################
+    
+    # Boucle sur chaque hôte pour récupérer son mot de passe
     - name: Retrieve password for each host
-      include_tasks: retrieve_password_for_host.yml  # Inclusion des tâches spécifiques pour chaque hôte
-      loop: "{{ hosts_list }}"  # Boucle sur chaque hôte
+      include_tasks: retrieve_password_for_host.yml
+      loop: "{{ hosts_list }}"
       loop_control:
-        loop_var: current_host  # Variable représentant l'hôte actuel
+        loop_var: current_host
       vars:
-        current_target_user: "{{ target_user }}"  # Utilisateur cible
-        current_tenant_id: "{{ tenant_id }}"  # ID du tenant
-        current_vault_root: "{{ vault_root_path }}"  # Chemin racine de Vault
-        current_show_password: "{{ show_password }}"  # Option pour afficher les mots de passe
+        current_target_user: "{{ target_user }}"
+        current_tenant_id: "{{ tenant_id }}"
+        current_vault_root: "{{ vault_root_path }}"
+        current_show_password: "{{ show_password }}"
 
-    # Affichage des mots de passe si demandé
+    ############################################################################
+    # 3. Affichage des résultats
+    ############################################################################
+    
+    # Affichage des mots de passe si autorisé
     - name: Display passwords if requested
       debug:
-        msg: "Password for {{ target_user }} on {{ item }}: {{ host_passwords[item] }}"  # Affichage du mot de passe
-      when: show_password | bool  # Condition pour afficher les mots de passe
-      loop: "{{ success_hosts }}"  # Boucle sur les hôtes ayant réussi
+        msg: "Password for {{ target_user }} on {{ item }}: {{ host_passwords[item] }}"
+      when: show_password | bool
+      loop: "{{ success_hosts }}"
+      no_log: "{{ not show_password | bool }}"  # Masquage dans les logs si non autorisé
 
-    # Confirmation des récupérations réussies sans afficher les mots de passe
+    # Confirmation des succès sans afficher les mots de passe
     - name: Confirm successful retrievals
       debug:
-        msg: "Password successfully retrieved for {{ target_user }} on {{ item }}"  # Confirmation de succès
-      when: not show_password | bool  # Condition pour ne pas afficher les mots de passe
-      loop: "{{ success_hosts }}"  # Boucle sur les hôtes ayant réussi
+        msg: "Password successfully retrieved for {{ target_user }} on {{ item }}"
+      when: not show_password | bool
+      loop: "{{ success_hosts }}"
 
-    # Liste des hôtes pour lesquels la récupération a échoué
+    # Liste des échecs
     - name: List failed hosts
       debug:
-        msg: "Failed to retrieve password for {{ target_user }} on {{ item }}"  # Affichage des échecs
-      when: failed_hosts | length > 0  # Condition pour afficher les échecs
-      loop: "{{ failed_hosts }}"  # Boucle sur les hôtes échoués
+        msg: "Failed to retrieve password for {{ target_user }} on {{ item }}"
+      when: failed_hosts | length > 0
+      loop: "{{ failed_hosts }}"
 
-    # Résumé final des résultats de la récupération
+    # Résumé global des opérations
     - name: Summary of password retrieval
       debug:
-        msg: "Summary: Total hosts: {{ hosts_list | length }}, Successful retrievals: {{ success_hosts | length }}, Failed retrievals: {{ failed_hosts | length }}{% if failed_hosts %}, Failed hosts: {{ failed_hosts | join(', ') }}{% else %}, All passwords retrieved successfully.{% endif %}"
+        msg: >-
+          Summary: 
+          Total hosts: {{ hosts_list | length }}, 
+          Successful retrievals: {{ success_hosts | length }}, 
+          Failed retrievals: {{ failed_hosts | length }}
+          {% if failed_hosts %}Failed hosts: {{ failed_hosts | join(', ') }}
+          {% else %}All passwords retrieved successfully.{% endif %}
 
-    # Création du fichier de mots de passe avec timestamp
+    ############################################################################
+    # 4. Export sécurisé des mots de passe
+    ############################################################################
+    
+    # Génération d'un timestamp unique pour les fichiers
     - name: Get current timestamp
       command: date +%Y%m%d_%H%M%S
       register: timestamp
       changed_when: false
 
+    # Création du fichier CSV temporaire
     - name: Create password file
       copy:
         content: |
@@ -69,19 +107,25 @@
           {% for host in success_hosts %}{{ host }},{{ target_user }},{{ host_passwords[host] }}
           {% endfor %}
         dest: "/tmp/passwords_{{ timestamp.stdout }}.txt"
-        mode: '0600'
+        mode: '0600'  # Permissions restrictives
       when: success_hosts | length > 0
       register: password_file
 
-    # Création du ZIP chiffré avec vérification
+    ############################################################################
+    # 5. Création et sécurisation du ZIP
+    ############################################################################
+    
+    # Création du ZIP chiffré
     - name: Create encrypted ZIP
       block:
+        # Vérification de l'existence du fichier source
         - name: Check if password file exists
           stat:
             path: "{{ password_file.dest }}"
           register: pwd_file_stat
           when: password_file is defined and password_file.changed
 
+        # Création du ZIP avec mot de passe
         - name: Create ZIP file
           shell: |
             cd /tmp && zip -P "{{ lookup('env', 'ZIP_PASSWORD') }}" "passwords_{{ timestamp.stdout }}.zip" "passwords_{{ timestamp.stdout }}.txt"
@@ -90,19 +134,27 @@
           when: pwd_file_stat.stat.exists is defined and pwd_file_stat.stat.exists
           register: zip_creation
 
+        # Suppression immédiate du fichier temporaire
         - name: Remove password file
           file:
             path: "{{ password_file.dest }}"
             state: absent
           when: zip_creation is success
 
+    ############################################################################
+    # 6. Déplacement vers les artéfacts
+    ############################################################################
+    
+    # Déplacement du ZIP vers le répertoire des artéfacts
     - name: Move ZIP to artifacts directory
       block:
+        # Vérification de l'existence du ZIP
         - name: Check if ZIP exists
           stat:
             path: "/tmp/passwords_{{ timestamp.stdout }}.zip"
           register: zip_file_stat
 
+        # Création du répertoire des artéfacts
         - name: Create artifacts directory
           file:
             path: "{{ lookup('env', 'CI_PROJECT_DIR') }}"
@@ -110,16 +162,21 @@
             mode: '0755'
           when: zip_file_stat.stat.exists
 
+        # Copie du ZIP vers les artéfacts
         - name: Copy ZIP to artifacts
           copy:
             src: "/tmp/passwords_{{ timestamp.stdout }}.zip"
             dest: "{{ lookup('env', 'CI_PROJECT_DIR') }}/passwords.zip"
             remote_src: yes
-            mode: '0600'
+            mode: '0600'  # Permissions restrictives sur le ZIP final
           when: zip_file_stat.stat.exists
           register: zip_moved
 
-    # Nettoyage final
+    ############################################################################
+    # 7. Nettoyage
+    ############################################################################
+    
+    # Suppression des fichiers temporaires
     - name: Clean up temporary files
       file:
         path: "/tmp/passwords_{{ timestamp.stdout }}.zip"
