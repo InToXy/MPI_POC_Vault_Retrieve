@@ -105,7 +105,7 @@
         content: |
           hostname,username,password
           {%- for host in success_hosts %}
-          {{- host }},{{ target_user }},{{ host_passwords[host].password | default(host_passwords[host]) | replace(',', '_') | replace('"', '') | replace("'", "") | trim }}
+          {{- host }},{{ target_user }},{{ (host_passwords[host].password | default(host_passwords[host])) | replace(',', '_') | replace('"', '') | replace("'", "") | replace('{', '') | replace('}', '') | replace(':', '') | trim }}
           {%- endfor %}
         dest: "/tmp/passwords_{{ timestamp.stdout }}.txt"
         mode: '0600'  # Permissions restrictives
