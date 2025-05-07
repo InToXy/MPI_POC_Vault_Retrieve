@@ -38,6 +38,22 @@ A secure system for retrieving VM credentials stored in HashiCorp Vault using Gi
 | `TARGET_USER` | Target user account | `osadmin` |
 | `TARGET_HOST` | Target host(s) | All hosts |
 
+## Functional Diagram
+
+![Functional diagram](docs/schema_fonctionnel.png)
+
+The above diagram illustrates the complete workflow of the system:
+- **System** (GitLab CI/CD): Pipeline and variables management
+- **Storage** (HashiCorp Vault): Secure password storage
+- **Process** (Ansible): Data orchestration and processing
+
+### Workflow
+1. User initiation
+2. Vault authentication
+3. Password retrieval
+4. Secure file generation
+5. Encrypted ZIP delivery
+
 ## Detailed Documentation
 
 - [Technical Documentation](docs/technical_justification_en.md) - Technical choices and architecture explanations
