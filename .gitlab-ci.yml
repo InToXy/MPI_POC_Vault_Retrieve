@@ -38,7 +38,7 @@
   - chmod 700 ~/.ssh  # Permissions restrictives
   
   # Configuration de l'accès à l'inventaire
-  - export CUSTOMER_INVENTORY_PROJECT=${CI_SERVER_URL}/${CI_PROJECT_ROOT_NAMESPACE}/inventory.git
+  - export CUSTOMER_INVENTORY_PROJECT=https://sourcehub.orange-business.com/customer_preprod/Inventory.git
 
 # Configuration de l'environnement d'exécution
 .image_and_tags:
