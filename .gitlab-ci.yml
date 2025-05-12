@@ -13,7 +13,7 @@
 # Configuration du déploiement - Installation des outils et dépendances
 .deploy: &deploy
   # Installation des paquets système nécessaires
-  - apk add sshpass vault libcap zip bash  # Outils essentiels
+  - apk add sshpass vault libcap zip bash openssl  # Outils essentiels
   - setcap cap_ipc_lock= /usr/sbin/vault  # Sécurisation de la mémoire pour Vault
   
   # Installation des collections Ansible requises
@@ -44,7 +44,7 @@
   - export CUSTOMER_INVENTORY_PROJECT=${CI_SERVER_URL}/${CI_PROJECT_ROOT_NAMESPACE}/inventory.git
 # Configuration de l'environnement d'exécution
 .image_and_tags:
-  image: cytopia/ansible:2.13  # Image Docker avec Ansible préinstallé
+  image: cytopia/ansible:latest  # Image Docker avec Ansible préinstallé
   tags:
     - ansible  # Utilisation des runners tagged 'ansible'
 
