@@ -16,10 +16,13 @@
   - apk add sshpass vault libcap zip bash  # Outils essentiels
   - setcap cap_ipc_lock= /usr/sbin/vault  # Sécurisation de la mémoire pour Vault
   
+  # Installation des collections Ansible requises
+  - ansible-galaxy collection install community.hashi_vault
+
   # Configuration de Git avec authentification sécurisée
   - apk update && apk add git
   - git config --global url."https://gitlab-ci-token:$CI_JOB_TOKEN@sourcehub.orange-business.com".insteadOf https://sourcehub.orange-business.com
-  - pip3 install hvac  # Client Python pour Vault
+  # Suppression de hvac car on utilise la collection Ansible
 
 # Configuration de l'authentification et des accès sécurisés
 .authentification: &authentification
@@ -49,7 +52,6 @@
 variables:
   ANSIBLE_ROOT: ${CI_PROJECT_DIR}/ansible  # Répertoire des playbooks
   VAULT_ROOT_PATH: 'prj_${CI_PROJECT_ROOT_NAMESPACE}'  # Chemin Vault
-  ZIP_PASSWORD: ${ZIP_ENCRYPTION_PASSWORD}  # Mot de passe ZIP (défini dans CI/CD Variables)
 
 # Scripts d'initialisation exécutés avant chaque job
 before_script:
@@ -85,19 +87,38 @@ retrieve_vm_passwords:
   stage: retrieve_vm_passwords
   id_tokens:
     VAULT_ID_TOKEN:
-      aud: $CI_SERVER_URL  # Token pour l'authentification Vault
+      aud: $CI_SERVER_URL
   extends: .image_and_tags
 
   # Configuration des artéfacts
   artifacts:
     paths:
-      - passwords.zip  # Fichier ZIP contenant les mots de passe
-    expire_in: 1 day  # Durée de conservation limitée pour la sécurité
+      - passwords.zip
+    expire_in: 1 day
 
-  # Exécution du playbook Ansible
+  # Exécution du playbook Ansible avec génération et stockage du mot de passe
   script:
     - cd ${ANSIBLE_ROOT}
-    - echo "Récupération des mots de passe sur les machines..."
-    - ansible-playbook -u $TARGET_USER -e "tenant_id=$CAV_ID_TENANT target_host=$TARGET_HOST ZIP_PASSWORD=$ZIP_PASSWORD" main_vault_retrieve.yml
+    
+    # Génération du mot de passe ZIP
+    - export TIMESTAMP=$(date '+%d-%m-%Y_%H%M')
+    - export ZIP_PASSWORD=$(openssl rand -base64 32)
+    
+    # Création et stockage du mot de passe via Ansible
+    - |
+      ansible-playbook -e "timestamp=${TIMESTAMP}" \
+        -e "zip_password=${ZIP_PASSWORD}" \
+        -e "tenant_id=${CAV_ID_TENANT}" \
+        -e "vault_root_path=${VAULT_ROOT_PATH}" \
+        setup_vault_password.yml
 
-  when: manual  # Exécution manuelle requise pour plus de contrôle
+    # Exécution du playbook principal
+    - |
+      ansible-playbook -u $TARGET_USER \
+        -e "tenant_id=$CAV_ID_TENANT" \
+        -e "target_host=$TARGET_HOST" \
+        -e "zip_password=$ZIP_PASSWORD" \
+        -e "vault_password_path=${VAULT_ROOT_PATH}/CAV/${CAV_ID_TENANT}/Vault_Password_Retrieval_System/password_${TIMESTAMP}" \
+        main_vault_retrieve.yml
+
+  when: manual
