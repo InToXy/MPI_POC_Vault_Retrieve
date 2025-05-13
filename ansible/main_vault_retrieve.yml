@@ -103,13 +103,13 @@
     # 5. Création et sécurisation du ZIP
     ############################################################################
     
-    # Création du ZIP chiffré
+    # Création du ZIP chiffré seulement si des mots de passe ont été récupérés
     - name: Create encrypted ZIP
       block:
         # Vérification de l'existence du fichier source
         - name: Check if password file exists
           stat:
-            path: "{{ password_file.dest }}"
+            path: "{{ password_file.dest | default('') }}"
           register: pwd_file_stat
           when: password_file is defined and password_file.changed
 
@@ -119,7 +119,7 @@
             cd /tmp && zip -P "{{ lookup('env', 'ZIP_PASSWORD') }}" "passwords_{{ timestamp.stdout }}.zip" "passwords_{{ timestamp.stdout }}.txt"
           args:
             executable: /bin/sh
-          when: pwd_file_stat.stat.exists is defined and pwd_file_stat.stat.exists
+          when: pwd_file_stat.stat is defined and pwd_file_stat.stat.exists
           register: zip_creation
 
         # Suppression immédiate du fichier temporaire
@@ -127,7 +127,17 @@
           file:
             path: "{{ password_file.dest }}"
             state: absent
-          when: zip_creation is success
+          when: password_file is defined and password_file.dest is defined and zip_creation is defined and zip_creation is success
+      when: success_hosts | length > 0
+
+    # Ajout d'un message d'erreur si aucun mot de passe n'a été récupéré
+    - name: Show error if no passwords were retrieved
+      fail:
+        msg: |
+          Aucun mot de passe n'a pu être récupéré.
+          Vérifiez les erreurs précédentes et les permissions dans Vault.
+          Hôtes en échec : {{ failed_hosts | join(', ') }}
+      when: success_hosts | length == 0
 
     ############################################################################
     # 6. Déplacement vers les artéfacts
