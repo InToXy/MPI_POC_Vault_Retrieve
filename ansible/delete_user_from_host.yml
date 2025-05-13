@@ -29,17 +29,17 @@
   when: secret_exists.status == 200
 
 # Mise à jour des compteurs
-- name: Mettre à jour les compteurs
+- name: Comptabiliser les supprimés
   set_fact:
-    success_count: "{{ success_count + 1 }}"
+    success_count: "{{ (success_count | int) + 1 }}"
   when: delete_result.status == 204
 
 - name: Comptabiliser les non trouvés
   set_fact:
-    not_found_count: "{{ not_found_count + 1 }}"
+    not_found_count: "{{ (not_found_count | int) + 1 }}"
   when: secret_exists.status == 404
 
 - name: Comptabiliser les échecs
   set_fact:
-    failed_count: "{{ failed_count + 1 }}"
+    failed_count: "{{ (failed_count | int) + 1 }}"
   when: secret_exists.status != 404 and delete_result.status != 204
