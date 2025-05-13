@@ -55,6 +55,7 @@
 variables:
   ANSIBLE_ROOT: ${CI_PROJECT_DIR}/ansible  # Répertoire des playbooks
   VAULT_ROOT_PATH: 'prj_${CI_PROJECT_ROOT_NAMESPACE}'  # Chemin Vault
+  ACTION: "retrieve"  # Valeur par défaut
 
 # Scripts d'initialisation exécutés avant chaque job
 before_script:
@@ -69,7 +70,7 @@ before_script:
     - git clone ${CUSTOMER_INVENTORY_PROJECT} environment
 
     # Configuration des cibles
-    - INVENTORY_FILE="${CI_PROJECT_DIR}/environment/00hosts"
+    - INVENTORY_FILE="00hosts"
     - if [ ! -f "$INVENTORY_FILE" ]; then echo "Le fichier 00hosts n'existe pas dans le dépôt d'inventaire"; exit 1; fi
     - export TARGET_USER="${CI_TARGET_USER:-osadmin}"  # Utilisateur par défaut: osadmin
     
@@ -83,11 +84,11 @@ before_script:
 
 # Définition des étapes du pipeline
 stages:
-  - retrieve_vm_passwords
+  - password_management
 
 # Job de récupération des mots de passe
 retrieve_vm_passwords:
-  stage: retrieve_vm_passwords
+  stage: password_management
   id_tokens:
     VAULT_ID_TOKEN:
       aud: $CI_SERVER_URL
@@ -124,4 +125,41 @@ retrieve_vm_passwords:
         -e "vault_password_path=${VAULT_ROOT_PATH}/CAV/${CAV_ID_TENANT}/Vault_Password_Retrieval_System/password_${TIMESTAMP}" \
         main_vault_retrieve.yml
 
-  when: manual
+  rules:
+    - if: '$ACTION == "retrieve"'
+      when: manual
+
+# Job de suppression d'un mot de passe
+delete_vm_password:
+  stage: password_management
+  id_tokens:
+    VAULT_ID_TOKEN:
+      aud: $CI_SERVER_URL
+  extends: .image_and_tags
+  
+  script:
+    - cd ${ANSIBLE_ROOT}
+    
+    # Vérification des variables requises
+    - |
+      if [ -z "$CI_TARGET_HOST" ] || [ -z "$CI_TARGET_USER" ]; then
+        echo "Erreur : Les variables CI_TARGET_HOST et CI_TARGET_USER sont requises"
+        echo "Usage : Définissez les variables dans l'interface GitLab CI :"
+        echo "- CI_TARGET_HOST : Nom de la machine"
+        echo "- CI_TARGET_USER : Nom de l'utilisateur"
+        exit 1
+      fi
+    
+    # Exécution du playbook de suppression
+    - |
+      ansible-playbook \
+        -e "target_host=$CI_TARGET_HOST" \
+        -e "target_user=$CI_TARGET_USER" \
+        -e "tenant_id=$CAV_ID_TENANT" \
+        -e "vault_root_path=$VAULT_ROOT_PATH" \
+        -e "force=true" \
+        delete_vault_secret.yml
+
+  rules:
+    - if: '$ACTION == "delete"'
+      when: manual
