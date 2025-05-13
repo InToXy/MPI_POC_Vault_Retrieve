@@ -130,13 +130,11 @@
           when: password_file is defined and password_file.dest is defined and zip_creation is defined and zip_creation is success
       when: success_hosts | length > 0
 
-    # Ajout d'un message d'erreur si aucun mot de passe n'a été récupéré
-    - name: Show error if no passwords were retrieved
-      fail:
+    # Affichage d'un avertissement si aucun mot de passe n'a été récupéré
+    - name: Show warning if no passwords were retrieved
+      debug:
         msg: |
-          Aucun mot de passe n'a pu être récupéré.
-          Vérifiez les erreurs précédentes et les permissions dans Vault.
-          Hôtes en échec : {{ failed_hosts | join(', ') }}
+          Information : Aucun mot de passe n'a été récupéré. Hôtes concernés : {{ failed_hosts | join(', ') }} | Note : Ceci n'est pas une erreur, il est possible que les secrets n'existent pas pour ces hôtes.
       when: success_hosts | length == 0
 
     ############################################################################
