@@ -148,20 +148,19 @@ delete_vm_password:
   script:
     - cd ${ANSIBLE_ROOT}
     
-    # Vérification des variables requises
+    # Si CI_TARGET_HOST n'est pas défini, utiliser tous les hôtes de l'inventaire
     - |
-      if [ -z "$CI_TARGET_HOST" ] || [ -z "$CI_TARGET_USER" ]; then
-        echo "Erreur : Les variables CI_TARGET_HOST et CI_TARGET_USER sont requises"
-        echo "Usage : Définissez les variables dans l'interface GitLab CI :"
-        echo "- CI_TARGET_HOST : Nom de la machine"
-        echo "- CI_TARGET_USER : Nom de l'utilisateur"
-        exit 1
+      if [ -z "$CI_TARGET_HOST" ]; then
+        echo "Aucun hôte spécifié, suppression sur tous les hôtes de l'inventaire"
+        export TARGET_HOST="$TARGET_HOSTS"
+      else
+        export TARGET_HOST="$CI_TARGET_HOST"
       fi
     
     # Exécution du playbook de suppression
     - |
       ansible-playbook \
-        -e "target_host=$CI_TARGET_HOST" \
+        -e "target_host=$TARGET_HOST" \
         -e "target_user=$CI_TARGET_USER" \
         -e "tenant_id=$CAV_ID_TENANT" \
         -e "vault_root_path=$VAULT_ROOT_PATH" \
