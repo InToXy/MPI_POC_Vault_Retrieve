@@ -51,11 +51,19 @@
   tags:
     - ansible  # Utilisation des runners tagged 'ansible'
 
-# Variables globales du pipeline
+# Variables globales du pipeline avec descriptions
 variables:
-  ANSIBLE_ROOT: ${CI_PROJECT_DIR}/ansible  # Répertoire des playbooks
-  VAULT_ROOT_PATH: 'prj_${CI_PROJECT_ROOT_NAMESPACE}'  # Chemin Vault
-  ACTION: "retrieve"  # Valeur par défaut
+  ACTION:
+    value: "retrieve"
+    description: "Action à exécuter (retrieve/delete)"
+  CI_TARGET_HOST:
+    value: ""
+    description: "Nom de la machine cible"
+  CI_TARGET_USER:
+    value: "osadmin"
+    description: "Nom de l'utilisateur cible"
+  ANSIBLE_ROOT: ${CI_PROJECT_DIR}/ansible
+  VAULT_ROOT_PATH: 'prj_${CI_PROJECT_ROOT_NAMESPACE}'
 
 # Scripts d'initialisation exécutés avant chaque job
 before_script:
