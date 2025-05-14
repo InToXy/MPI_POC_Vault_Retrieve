@@ -64,6 +64,9 @@ variables:
     description: "Nom de l'utilisateur cible"
   ANSIBLE_ROOT: ${CI_PROJECT_DIR}/ansible
   VAULT_ROOT_PATH: 'prj_${CI_PROJECT_ROOT_NAMESPACE}'
+  CONFIRM_DELETE:
+      value: "false"
+      description: "Confirmer la suppression (true/false)"
 
 # Scripts d'initialisation exécutés avant chaque job
 before_script:
@@ -146,23 +149,25 @@ delete_vm_password:
     VAULT_ID_TOKEN:
       aud: $CI_SERVER_URL
   extends: .image_and_tags
-  
-  # Ajout du mode manuel et des règles
+
   rules:
-    - when: manual  # Requiert une confirmation manuelle
-      allow_failure: false  # Ne pas continuer si échec
-  
-  # Ajout des variables d'environnement requises
-  variables:
-    CONFIRMATION_MESSAGE: |
-      ⚠️ ATTENTION! Vous allez supprimer les secrets pour :
-      - Utilisateur : ${CI_TARGET_USER}
-      - Machines   : ${CI_TARGET_HOST}
-      
-      Pour continuer, cliquez sur le bouton "Play".
-  
+    - if: '$CONFIRM_DELETE == "true"'
+      when: manual
+      allow_failure: false
+    - when: manual
+      allow_failure: true
+
+  # Script d'exécution
   script:
-    - echo "$CONFIRMATION_MESSAGE"
+    - |
+      if [ "$CONFIRM_DELETE" != "true" ]; then
+        echo "⚠️ ATTENTION! Action annulée."
+        echo "Pour confirmer la suppression, vous devez :"
+        echo "1. Définir la variable CONFIRM_DELETE=true"
+        echo "2. Relancer le job manuellement"
+        exit 1
+      fi
+    - echo "✅ Suppression confirmée, exécution en cours..."
     - cd ${ANSIBLE_ROOT}
     - |
       ansible-playbook \
