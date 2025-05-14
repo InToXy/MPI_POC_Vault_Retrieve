@@ -116,7 +116,7 @@
         # Création du ZIP avec mot de passe
         - name: Create ZIP file
           shell: |
-            cd /tmp && zip -P "{{ lookup('env', 'ZIP_PASSWORD') }}" "passwords_{{ timestamp.stdout }}.zip" "passwords_{{ timestamp.stdout }}.txt"
+            cd /tmp && zip -P "{{ lookup('env', 'ZIP_PASSWORD') }}" "passwords_{{ timestamp.stdout }}.zip" "passwords_{{ timestamp.stdout }}.csv"
           args:
             executable: /bin/sh
           when: pwd_file_stat.stat is defined and pwd_file_stat.stat.exists
