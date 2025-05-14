@@ -86,7 +86,7 @@
     
     # Génération d'un timestamp unique pour les fichiers
     - name: Get current timestamp
-      command: date +%Y%m%d_%H%M%S
+      command: date +%d-%m-%Y_%Hh%M
       register: timestamp
       changed_when: false
 
