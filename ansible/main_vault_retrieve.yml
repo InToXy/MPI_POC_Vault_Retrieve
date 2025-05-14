@@ -74,9 +74,7 @@
         msg: >-
           Résumé: 
           Total des hôtes: {{ hosts_list | length }}, 
-          Récupérations réussies: {{ success_hosts | length }}, 
-                Échecs: {{ hosts_list | difference(success_hosts) | length }}
-                {% if hosts_list | difference(success_hosts) %}Des échecs ont été rencontrés.
+          Récupérations réussies: {{ success_hosts | length }}, Échecs: {{ hosts_list | difference(success_hosts) | length }}{% if hosts_list | difference(success_hosts) %}Des échecs ont été rencontrés.
           {% else %}Tous les mots de passe ont été récupérés avec succès.{% endif %}
 
     ############################################################################
