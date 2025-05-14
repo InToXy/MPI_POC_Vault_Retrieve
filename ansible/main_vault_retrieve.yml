@@ -94,7 +94,7 @@
     - name: Create password file
       copy:
         content: "hostname,username,password\n{% for host in success_hosts %}{{ host }},{{ target_user }},{{ host_passwords[host].password | default(host_passwords[host]) }}\n{% endfor %}"
-        dest: "/tmp/passwords_{{ timestamp.stdout }}.txt"
+        dest: "/tmp/passwords_{{ timestamp.stdout }}.csv"
         mode: '0600'
       when: success_hosts | length > 0
       register: password_file
