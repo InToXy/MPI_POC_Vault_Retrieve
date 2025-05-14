@@ -17,7 +17,6 @@
   
   # Variables globales du playbook
   vars:
-    show_password: false  # Désactivation permanente de l'affichage des mots de passe
     target_user: "{{ lookup('env', 'TARGET_USER') | default('osadmin') }}"  # Utilisateur cible (par défaut: osadmin)
     target_hosts: "{{ target_host | default(lookup('env', 'TARGET_HOST')) }}"  # Liste des hôtes à traiter
     tenant_id: "{{ lookup('env', 'TENANT_ID') }}"  # Identifiant du tenant dans Vault
