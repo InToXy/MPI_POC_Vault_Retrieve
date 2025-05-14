@@ -78,7 +78,7 @@ before_script:
     - git clone ${CUSTOMER_INVENTORY_PROJECT} environment
 
     # Configuration des cibles
-    - INVENTORY_FILE="${CI_PROJECT_DIR}/environment/00hosts"
+    - INVENTORY_FILE="00hosts"
     - if [ ! -f "$INVENTORY_FILE" ]; then echo "Le fichier 00hosts n'existe pas dans le dépôt d'inventaire"; exit 1; fi
     - export TARGET_USER="${CI_TARGET_USER:-osadmin}"  # Utilisateur par défaut: osadmin
     
@@ -147,28 +147,27 @@ delete_vm_password:
       aud: $CI_SERVER_URL
   extends: .image_and_tags
   
+  # Ajout du mode manuel et des règles
+  rules:
+    - when: manual  # Requiert une confirmation manuelle
+      allow_failure: false  # Ne pas continuer si échec
+  
+  # Ajout des variables d'environnement requises
+  variables:
+    CONFIRMATION_MESSAGE: |
+      ⚠️ ATTENTION! Vous allez supprimer les secrets pour :
+      - Utilisateur : ${CI_TARGET_USER}
+      - Machines   : ${CI_TARGET_HOST}
+      
+      Pour continuer, cliquez sur le bouton "Play".
+  
   script:
+    - echo "$CONFIRMATION_MESSAGE"
     - cd ${ANSIBLE_ROOT}
-    
-    # Si CI_TARGET_HOST n'est pas défini, utiliser tous les hôtes de l'inventaire
-    - |
-      if [ -z "$CI_TARGET_HOST" ]; then
-        echo "Aucun hôte spécifié, suppression sur tous les hôtes de l'inventaire"
-        export TARGET_HOST="$TARGET_HOSTS"
-      else
-        export TARGET_HOST="$CI_TARGET_HOST"
-      fi
-    
-    # Exécution du playbook de suppression
     - |
       ansible-playbook \
         -e "target_host=$TARGET_HOST" \
         -e "target_user=$CI_TARGET_USER" \
         -e "tenant_id=$CAV_ID_TENANT" \
         -e "vault_root_path=$VAULT_ROOT_PATH" \
-        -e "force=true" \
         delete_vault_secret.yml
-
-  rules:
-    - if: '$ACTION == "delete"'
-      when: manual
