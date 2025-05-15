@@ -1,4 +1,4 @@
-# Système de Récupération des Mots de Passe Vault | Vault Password Retrieval System
+# Système de Récupération et suppression des Mots de Passe Vault 
 
 [![FR](https://img.shields.io/badge/Langue-FR-blue.svg)](README.md) [![EN](https://img.shields.io/badge/Language-EN-red.svg)](README_EN.md)
 
@@ -141,3 +141,6 @@ Système sécurisé de récupération et suppression des mots de passe de VM sto
 ├── README.md                   # Documentation principale (FR)
 └── README_EN.md               # Documentation principale (EN)
 ```
+## Schema Fonctionnel
+
+![Schéma Fonctionnel](docs/Flow-chart.png)

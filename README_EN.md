@@ -1,4 +1,4 @@
-# Vault Password Retrieval System | Vault Password Retrieval System
+# Vault Password Retrieval and deleting System
 
 [![FR](https://img.shields.io/badge/Langue-FR-blue.svg)](README.md) [![EN](https://img.shields.io/badge/Language-EN-red.svg)](README_EN.md)
 
@@ -141,5 +141,7 @@ Secure system for retrieving and deleting VM passwords stored in HashiCorp Vault
 ├── README.md                   # Main documentation (FR)
 └── README_EN.md               # Main documentation (EN)
 ```
+## Flow-chart
 
+![Schéma Fonctionnel](docs/Flow-chart.png)
 
