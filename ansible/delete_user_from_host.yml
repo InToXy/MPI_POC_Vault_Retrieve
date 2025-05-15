@@ -1,0 +1,47 @@
+---
+# Vérification de l'existence du secret
+- name: Vérifier l'existence du secret
+  uri:
+    url: "{{ lookup('env', 'VAULT_ADDR') }}/v1/{{ vault_root_path }}/CAV/{{ tenant_id }}/VMs/{{ current_host }}/users_system/{{ current_user }}"
+    method: GET
+    headers:
+      X-Vault-Token: "{{ lookup('env', 'VAULT_TOKEN') }}"
+    status_code: [200, 404]
+  register: secret_exists
+  failed_when: false
+
+# Affichage des détails du secret
+- name: Afficher les détails du secret
+  debug:
+    msg: |
+      Secret à supprimer : Utilisateur : {{current_user}} | Machine: {{current_host}}
+  when: secret_exists.status == 200
+
+# Suppression du secret
+- name: Supprimer le secret
+  uri:
+    url: "{{ lookup('env', 'VAULT_ADDR') }}/v1/{{ vault_root_path }}/CAV/{{ tenant_id }}/VMs/{{ current_host }}/users_system/{{ current_user }}"
+    method: DELETE
+    headers:
+      X-Vault-Token: "{{ lookup('env', 'VAULT_TOKEN') }}"
+    status_code: [204, 404]
+  register: delete_result
+  when: secret_exists.status == 200
+
+# Mise à jour des compteurs
+- name: Comptabiliser les supprimés
+  set_fact:
+    success_count: "{{ (success_count | int) + 1 }}"
+  when: delete_result is defined and delete_result.status is defined and delete_result.status == 204
+
+- name: Comptabiliser les non trouvés
+  set_fact:
+    not_found_count: "{{ (not_found_count | int) + 1 }}"
+  when: secret_exists.status == 404
+
+- name: Comptabiliser les échecs
+  set_fact:
+    failed_count: "{{ (failed_count | int) + 1 }}"
+  when: >
+    (secret_exists.status != 404 and secret_exists.status != 200) or
+    (delete_result is defined and delete_result.status is defined and delete_result.status != 204)

@@ -1,72 +1,109 @@
-# Technical Justification
+# Technical Project Justification
 
 ## Introduction
 
-This document details the technical choices regarding Ansible usage and artifacts management in our password retrieval system.
+This document details the technical and architectural choices of our Vault password management system, including secure retrieval and deletion of secrets.
 
 ## Main Technical Choices
 
-### 1. Ansible as Orchestration Tool
+### 1. Global Architecture
 
-#### Key Benefits
+#### HashiCorp Vault
+- **Solution Choice**:
+  - Centralized secrets management
+  - Native JWT token support
+  - Proven security model
+  - Standardized REST API
+
+- **Data Organization**:
+  - Clear hierarchical structure
+  - Tenant separation
+  - Environment isolation
+  - Standardized paths
+
+### 2. Ansible as Orchestration Tool
+
+#### Key Advantages
 - **Modularity**: 
-  - Reusable task organization
-  - Clear separation of responsibilities
-  - Easy maintenance and evolution
+  - Task organization
+  - Responsibility separation
+  - Simplified maintenance
 
 - **Error Handling**: 
-  - try/rescue block structure
-  - Detailed failure tracking
-  - Built-in recovery mechanisms
+  - Robust try/rescue blocks
+  - Operation traceability
 
 #### Code Structure
-- **Main Playbook**: 
-  - Single entry point
-  - Centralized configuration
-  - Dependencies management
+- **Specialized Playbooks**: 
+  - Password retrieval
+  - Secret deletion
+  - Access configuration
 
-- **Modular Tasks**: 
-  - One task per responsibility
-  - Simplified reuse
-  - Facilitated unit testing
+### 3. GitLab CI/CD Integration
 
-### 2. Artifacts Management
+#### Pipeline Design
+- **Distinct Stages**:
+  - Parameter validation
+  - Operation execution
+
+- **Security**:
+  - Protected environment variables
+  - Temporary tokens
+  - Restricted access
+
+### 4. Artifact Management
 
 #### CSV Format
-- **Format Choice**: 
-  - Simple and standardized structure
-  - Universal compatibility
-  - Easy processing
+- **Standardization**: 
+  - Simple and documented structure
+  - Maximum compatibility
+  - No complex escaping
 
-- **Data Organization**: 
-  ```csv
-  hostname,username,password
-  server1,user1,password1
-  ```
-  - Clear format
-  - No problematic special characters
-  - Easy reading
+#### Data Protection
+- **Encryption**:
+  - AES-256 for ZIPs
+  - Cryptographic password generation
+  - OpenSSL for security
 
-#### ZIP Security
-- **Data Protection**: 
-  - AES-256 encryption
-  - Strong password required
-  - Data compression
+- **Temporary Storage**:
+  - Restrictive Unix permissions (0600)
+  - Automatic cleanup
+  - Data isolation
 
-#### Temporary Storage
-- **Security**: 
-  - In-memory temporary files
-  - Restrictive permissions (0600)
-  - Systematic cleanup
+### 5. Process Security
+
+#### Secret Retrieval
+- **Authentication**:
+  - JWT tokens
+
+- **Secure Export**:
+  - Password-protected ZIP
+  - Password stored in Vault
+  - Limited lifetime
+
+#### Secret Deletion
+- **Two-Phase Process**:
+  - Preliminary validation
+  - Explicit confirmation required
 
 ## Technical Considerations
 
 ### Performance
-- Fast task execution
-- Optimized file access
-- Efficient memory management
+- API request optimization
+
+### Maintainability
+- Comprehensive documentation
+- Modular code
 
 ### Security
-- Sensitive data protection
-- Secure file management
-- Detailed audit logs
+- **Data Protection**:
+  - Encryption
+  - Key rotation
+  - Systematic cleanup
+
+- **Audit**:
+  - Precise timestamping
+
+### Compliance
+- Secure protocols
+- Complete technical documentation

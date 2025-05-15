@@ -17,7 +17,6 @@
   
   # Variables globales du playbook
   vars:
-    show_password: false  # Désactivation permanente de l'affichage des mots de passe
     target_user: "{{ lookup('env', 'TARGET_USER') | default('osadmin') }}"  # Utilisateur cible (par défaut: osadmin)
     target_hosts: "{{ target_host | default(lookup('env', 'TARGET_HOST')) }}"  # Liste des hôtes à traiter
     tenant_id: "{{ lookup('env', 'TENANT_ID') }}"  # Identifiant du tenant dans Vault
@@ -75,9 +74,7 @@
         msg: >-
           Résumé: 
           Total des hôtes: {{ hosts_list | length }}, 
-          Récupérations réussies: {{ success_hosts | length }}, 
-          Échecs: {{ failed_hosts | length }}
-          {% if failed_hosts %}Hôtes en échec: {{ failed_hosts | join(', ') }}
+          Récupérations réussies: {{ success_hosts | length }}, Échecs: {{ hosts_list | difference(success_hosts) | length }}{% if hosts_list | difference(success_hosts) %} Des échecs ont été rencontrés.
           {% else %}Tous les mots de passe ont été récupérés avec succès.{% endif %}
 
     ############################################################################
@@ -86,7 +83,7 @@
     
     # Génération d'un timestamp unique pour les fichiers
     - name: Get current timestamp
-      command: date +%Y%m%d_%H%M%S
+      command: date +%d-%m-%Y_%Hh%M
       register: timestamp
       changed_when: false
 
@@ -94,7 +91,7 @@
     - name: Create password file
       copy:
         content: "hostname,username,password\n{% for host in success_hosts %}{{ host }},{{ target_user }},{{ host_passwords[host].password | default(host_passwords[host]) }}\n{% endfor %}"
-        dest: "/tmp/passwords_{{ timestamp.stdout }}.txt"
+        dest: "/tmp/passwords_{{ timestamp.stdout }}.csv"
         mode: '0600'
       when: success_hosts | length > 0
       register: password_file
@@ -103,23 +100,23 @@
     # 5. Création et sécurisation du ZIP
     ############################################################################
     
-    # Création du ZIP chiffré
+    # Création du ZIP chiffré seulement si des mots de passe ont été récupérés
     - name: Create encrypted ZIP
       block:
         # Vérification de l'existence du fichier source
         - name: Check if password file exists
           stat:
-            path: "{{ password_file.dest }}"
+            path: "{{ password_file.dest | default('') }}"
           register: pwd_file_stat
           when: password_file is defined and password_file.changed
 
         # Création du ZIP avec mot de passe
         - name: Create ZIP file
           shell: |
-            cd /tmp && zip -P "{{ lookup('env', 'ZIP_PASSWORD') }}" "passwords_{{ timestamp.stdout }}.zip" "passwords_{{ timestamp.stdout }}.txt"
+            cd /tmp && zip -P "{{ lookup('env', 'ZIP_PASSWORD') }}" "passwords_{{ timestamp.stdout }}.zip" "passwords_{{ timestamp.stdout }}.csv"
           args:
             executable: /bin/sh
-          when: pwd_file_stat.stat.exists is defined and pwd_file_stat.stat.exists
+          when: pwd_file_stat.stat is defined and pwd_file_stat.stat.exists
           register: zip_creation
 
         # Suppression immédiate du fichier temporaire
@@ -127,7 +124,15 @@
           file:
             path: "{{ password_file.dest }}"
             state: absent
-          when: zip_creation is success
+          when: password_file is defined and password_file.dest is defined and zip_creation is defined and zip_creation is success
+      when: success_hosts | length > 0
+
+    # Affichage d'un avertissement si aucun mot de passe n'a été récupéré
+    - name: Show warning if no passwords were retrieved
+      debug:
+        msg: |
+          Information : Aucun mot de passe n'a été récupéré. Hôtes concernés : {{ failed_hosts | join(', ') }} | Note : Ceci n'est pas une erreur, il est possible que les secrets n'existent pas pour ces hôtes.
+      when: success_hosts | length == 0
 
     ############################################################################
     # 6. Déplacement vers les artéfacts

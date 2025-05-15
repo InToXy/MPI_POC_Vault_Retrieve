@@ -13,13 +13,19 @@
 # Configuration du déploiement - Installation des outils et dépendances
 .deploy: &deploy
   # Installation des paquets système nécessaires
-  - apk add sshpass vault libcap zip bash  # Outils essentiels
-  - setcap cap_ipc_lock= /usr/sbin/vault  # Sécurisation de la mémoire pour Vault
+  - apk add sshpass vault libcap zip bash openssl python3 py3-pip  # Ajout de Python et pip
+  - setcap cap_ipc_lock= /usr/sbin/vault
   
-  # Configuration de Git avec authentification sécurisée
+  # Installation des dépendances Python
+  - pip3 install --upgrade pip
+  - pip3 install hvac  # Installation de HVAC
+  
+  # Installation des collections Ansible requises
+  - ansible-galaxy collection install community.hashi_vault
+
+  # Configuration de Git
   - apk update && apk add git
   - git config --global url."https://gitlab-ci-token:$CI_JOB_TOKEN@sourcehub.orange-business.com".insteadOf https://sourcehub.orange-business.com
-  - pip3 install hvac  # Client Python pour Vault
 
 # Configuration de l'authentification et des accès sécurisés
 .authentification: &authentification
@@ -41,15 +47,26 @@
   - export CUSTOMER_INVENTORY_PROJECT=${CI_SERVER_URL}/${CI_PROJECT_ROOT_NAMESPACE}/inventory.git
 # Configuration de l'environnement d'exécution
 .image_and_tags:
-  image: cytopia/ansible:2.13  # Image Docker avec Ansible préinstallé
+  image: cytopia/ansible:latest  # Image Docker avec Ansible préinstallé
   tags:
     - ansible  # Utilisation des runners tagged 'ansible'
 
-# Variables globales du pipeline
+# Variables globales du pipeline avec descriptions
 variables:
-  ANSIBLE_ROOT: ${CI_PROJECT_DIR}/ansible  # Répertoire des playbooks
-  VAULT_ROOT_PATH: 'prj_${CI_PROJECT_ROOT_NAMESPACE}'  # Chemin Vault
-  ZIP_PASSWORD: ${ZIP_ENCRYPTION_PASSWORD}  # Mot de passe ZIP (défini dans CI/CD Variables)
+  ACTION:
+    value: "retrieve"
+    description: "Action à exécuter (retrieve/delete)"
+  CI_TARGET_HOST:
+    value: ""
+    description: "Nom de la machine cible"
+  CI_TARGET_USER:
+    value: "osadmin"
+    description: "Nom de l'utilisateur cible"
+  ANSIBLE_ROOT: ${CI_PROJECT_DIR}/ansible
+  VAULT_ROOT_PATH: 'prj_${CI_PROJECT_ROOT_NAMESPACE}'
+  CONFIRM_DELETE:
+      value: "false"
+      description: "Confirmer la suppression (true/false)"
 
 # Scripts d'initialisation exécutés avant chaque job
 before_script:
@@ -78,26 +95,89 @@ before_script:
 
 # Définition des étapes du pipeline
 stages:
-  - retrieve_vm_passwords
+  - password_management
 
 # Job de récupération des mots de passe
 retrieve_vm_passwords:
-  stage: retrieve_vm_passwords
+  stage: password_management
   id_tokens:
     VAULT_ID_TOKEN:
-      aud: $CI_SERVER_URL  # Token pour l'authentification Vault
+      aud: $CI_SERVER_URL
   extends: .image_and_tags
 
   # Configuration des artéfacts
   artifacts:
     paths:
-      - passwords.zip  # Fichier ZIP contenant les mots de passe
-    expire_in: 1 day  # Durée de conservation limitée pour la sécurité
+      - passwords.zip
+    expire_in: 1 day
 
-  # Exécution du playbook Ansible
+  # Exécution du playbook Ansible avec génération et stockage du mot de passe
   script:
     - cd ${ANSIBLE_ROOT}
-    - echo "Récupération des mots de passe sur les machines..."
-    - ansible-playbook -u $TARGET_USER -e "tenant_id=$CAV_ID_TENANT target_host=$TARGET_HOST ZIP_PASSWORD=$ZIP_PASSWORD" main_vault_retrieve.yml
+    
+    # Génération du mot de passe ZIP avec heure française
+    - apk add tzdata  # Installation du support des fuseaux horaires
+    - cp /usr/share/zoneinfo/Europe/Paris /etc/localtime  # Configuration du fuseau horaire
+    - export TIMESTAMP=$(date '+%d-%m-%Y_%Hh%M')  # Format avec 'h' et heure française
+    - export ZIP_PASSWORD=$(openssl rand -base64 32)
+    
+    # Création et stockage du mot de passe via Ansible
+    - |
+      ansible-playbook -e "timestamp=${TIMESTAMP}" \
+        -e "zip_password=${ZIP_PASSWORD}" \
+        -e "tenant_id=${CAV_ID_TENANT}" \
+        -e "vault_root_path=${VAULT_ROOT_PATH}" \
+        setup_vault_password.yml
 
-  when: manual  # Exécution manuelle requise pour plus de contrôle
+    # Exécution du playbook principal
+    - |
+      ansible-playbook -u $TARGET_USER \
+        -e "tenant_id=$CAV_ID_TENANT" \
+        -e "target_host=$TARGET_HOST" \
+        -e "zip_password=$ZIP_PASSWORD" \
+        -e "vault_password_path=${VAULT_ROOT_PATH}/CAV/${CAV_ID_TENANT}/Vault_Password_Retrieval_System/password_${TIMESTAMP}" \
+        main_vault_retrieve.yml
+
+  rules:
+    - if: '$ACTION == "retrieve" || $ACTION == ""'  # Ajout du cas par défaut
+      when: manual
+
+# Job de suppression d'un mot de passe
+delete_vm_password:
+  stage: password_management
+  id_tokens:
+    VAULT_ID_TOKEN:
+      aud: $CI_SERVER_URL
+  extends: .image_and_tags
+
+  rules:
+    - if: '$ACTION != "delete"'
+      when: never
+    - if: '$ACTION == "delete" && $CONFIRM_DELETE == "true"'
+      when: manual
+      allow_failure: false
+    - if: '$ACTION == "delete"'
+      when: manual
+      allow_failure: true
+
+  # Script d'exécution
+  script:
+    - |
+      if [ "$CONFIRM_DELETE" != "true" ]; then
+        echo "⚠️ ATTENTION! Action annulée."
+        echo "⚠️ Vous allez supprimer l'utilisateur: ${CI_TARGET_USER}"
+        echo "⚠️ Potentiellement sur les machines: ${TARGET_HOST}"
+        echo "Pour confirmer la suppression, vous devez :"
+        echo "1. Définir la variable CONFIRM_DELETE=true" 
+        echo "2. Relancer le job manuellement"
+        exit 1
+            fi
+    - echo "✅ Suppression confirmée, exécution en cours..."
+    - cd ${ANSIBLE_ROOT}
+    - |
+      ansible-playbook \
+        -e "target_host=$TARGET_HOST" \
+        -e "target_user=$CI_TARGET_USER" \
+        -e "tenant_id=$CAV_ID_TENANT" \
+        -e "vault_root_path=$VAULT_ROOT_PATH" \
+        delete_vault_secret.yml
