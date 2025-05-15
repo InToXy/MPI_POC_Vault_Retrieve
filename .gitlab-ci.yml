@@ -139,7 +139,7 @@ retrieve_vm_passwords:
         main_vault_retrieve.yml
 
   rules:
-    - if: '$ACTION == "retrieve"'
+    - if: '$ACTION == "retrieve" || $ACTION == ""'  # Ajout du cas par défaut
       when: manual
 
 # Job de suppression d'un mot de passe
@@ -151,9 +151,14 @@ delete_vm_password:
   extends: .image_and_tags
 
   rules:
+    - if: '$ACTION != "delete"'
+      when: never
     - if: '$ACTION == "delete" && $CONFIRM_DELETE == "true"'
       when: manual
       allow_failure: false
+    - if: '$ACTION == "delete"'
+      when: manual
+      allow_failure: true
 
   # Script d'exécution
   script:
