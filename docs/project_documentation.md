@@ -1,151 +1,158 @@
-# Vault Password Retrieval System
-
-## Overview
-This project provides a secure mechanism to retrieve virtual machine (VM) passwords stored in HashiCorp Vault using GitLab CI/CD pipelines. It allows users to access passwords for specific VMs and user accounts in a controlled and auditable way, leveraging Ansible for automation and HashiCorp Vault for secure credential storage.
-
-## Architecture
-The system consists of the following components:
-
-1. **GitLab CI/CD Pipeline**: Provides the execution environment and user interface for retrieving passwords.
-2. **HashiCorp Vault**: Serves as the secure storage for VM credentials, organized by tenant and VM.
-3. **Ansible Playbooks**: Orchestrate the password retrieval process.
-
-## Components
-
-### GitLab CI/CD Configuration (`.gitlab-ci.yml`)
-This file defines the CI/CD pipeline that enables password retrieval:
-
-- **Authentication Process**: Configures necessary tools and authenticates with HashiCorp Vault.
-- **Job Configuration**: Sets up the execution environment and defines variables.
-- **Manual Execution**: The job is configured to run manually to prevent accidental password exposure.
-
-### Ansible Playbooks
-
-#### `main_vault_retrieve.yml`
-The main playbook that:
-- Initializes variables and processes input parameters
-- Splits target hosts into individual entries for processing
-- Loops through each host to retrieve passwords
-- Generates summary reports on successful and failed retrievals
-- Controls whether passwords are displayed in the CI/CD output
-
-#### `retrieve_password_for_host.yml`
-A task file that:
-- Attempts to retrieve a specific password from Vault
-- Handles successes by storing the password in a dictionary
-- Handles failures by tracking failed hosts
-
-## Usage
-
-### Prerequisites
-- Access to the GitLab repository
-- Appropriate permissions to run manual CI/CD jobs
-- Vault credentials properly configured in the CI/CD environment
-
-### Running a Password Retrieval Job
-
-1. Navigate to the GitLab CI/CD interface for this project
-2. Find and select the "retrieve_vm_passwords" job
-3. Click "Run" to initiate the job
-4. (Optional) Set the following CI/CD variables to customize execution:
-   - `CI_TARGET_HOST`: Specify a single host or comma-separated list of hosts (defaults to all hosts in inventory)
-   - `CI_TARGET_USER`: Specify the target user account (defaults to "osadmin")
-   - `CAV_ID_TENANT`: Tenant ID used for path construction in Vault
-
-### Output
-The job will display:
-- List of passwords (if `display_password=true` is set)
-- Summary of successful and failed password retrievals
-- Total count of processed hosts
-
-## Security Considerations
-
-- Passwords are only displayed in CI/CD output when explicitly requested
-- Authentication with Vault uses short-lived tokens
-- SSH private keys are securely retrieved from Vault and not stored persistently
-- The job executes in an isolated runner environment
-
-## Path Structure
-
-Vault paths follow this pattern:
-```
-prj_${CI_PROJECT_ROOT_NAMESPACE}/CAV/${CAV_ID_TENANT}/VMs/${VM_NAME}/users_system/${USERNAME}:password
-```
-
-## Environment Variables
-
-| Variable | Description | Default |
-|----------|-------------|---------|
-| `ANSIBLE_ROOT` | Location of Ansible files | `${CI_PROJECT_DIR}/ansible` |
-| `VAULT_ROOT_PATH` | Base path in Vault | `prj_${CI_PROJECT_ROOT_NAMESPACE}` |
-| `TF_VAR_CAV_ID_TENANT` | Tenant ID | Set from `CAV_ID_TENANT` |
-| `TARGET_USER` | Target user account | `osadmin` (can be overridden with `CI_TARGET_USER`) |
-| `TARGET_HOST` | List of target hosts | All hosts in inventory (can be overridden with `CI_TARGET_HOST`) |
-
-# Guide d'Utilisation - Système de Récupération des Mots de Passe
+# Système de Récupération et suppression des Mots de Passe Vault  - Documentation Détaillée
 
 ## Vue d'ensemble
-Ce projet fournit un mécanisme sécurisé pour récupérer les mots de passe des machines virtuelles (VM) stockés dans HashiCorp Vault via les pipelines GitLab CI/CD, permettant un accès contrôlé et auditable.
 
-## Architecture
-Le système comprend les composants suivants :
+Système sécurisé de récupération et suppression des mots de passe de VM stockés dans HashiCorp Vault via les pipelines GitLab CI/CD. Cette solution permet une gestion centralisée et sécurisée des accès aux identifiants système.
 
-1. **Pipeline GitLab CI/CD** : Interface utilisateur et environnement d'exécution
-2. **HashiCorp Vault** : Stockage sécurisé des identifiants
-3. **Playbooks Ansible** : Orchestration du processus de récupération
+### Fonctionnalités Clés
 
-## Configuration Initiale
+- **Récupération sécurisée des identifiants**
+  - Authentification forte via Vault JWT
+  - Gestion fine des permissions
+  - Traçabilité complète des accès
 
-### 1. Variables GitLab CI/CD
+- **Gestion automatisée des mots de passe**
+  - Génération cryptographique via OpenSSL
+  - Format normalisé pour tous les exports
+  - Rotation automatique des clés temporaires
 
-Configurez ces variables dans `Settings > CI/CD > Variables` :
+- **Intégration GitLab CI/CD**
+  - Interface utilisateur simplifiée
+  - Gestion des droits via GitLab
+  - Traçabilité des actions via les pipelines
 
-| Variable | Description | Exemple | Requis |
-|----------|-------------|---------|---------|
-| `CAV_ID_TENANT` | ID du tenant Vault | `cav01ev01ocb0006023` | Oui |
-| `ZIP_ENCRYPTION_PASSWORD` | Mot de passe du ZIP | `MotDePasseComplexe123!` | Oui |
+- **Sécurité renforcée**
+  - Chiffrement des données sensibles
+  - Nettoyage automatique des fichiers temporaires
 
-### 2. Variables Optionnelles
+### Sécurisation des Exports
 
-| Variable | Description | Défaut |
+1. **Génération du mot de passe ZIP**
+   - Utilisation d'OpenSSL pour une génération cryptographique sûre
+   - Base64 encoding pour la compatibilité
+   - Longueur fixe de 32 caractères
+   - Horodatage au format européen (fuseau horaire Paris)
+
+2. **Stockage et Gestion**
+   - Architecture hiérarchique dans Vault
+   - Chemins standardisés et documentés
+   - Expiration automatique des données temporaires
+   - Format de nommage unifié : `password_DD-MM-YYYY_HHhMM`
+
+### Actions Détaillées
+
+1. **Récupération des Mots de Passe** (`ACTION=retrieve`)
+   - Action par défaut pour plus de sécurité
+   - Processus en plusieurs étapes :
+     1. Authentification et validation des droits
+     2. Génération du mot de passe ZIP
+     3. Stockage sécurisé dans Vault
+     4. Récupération des secrets
+     5. Export au format CSV
+     6. Chiffrement ZIP
+     7. Nettoyage automatique
+
+2. **Suppression des Secrets** (`ACTION=delete`)
+   - Processus sécurisé en deux phases :
+     1. Phase de Validation
+        - Affichage des éléments à supprimer
+        - Vérification des droits
+        - Confirmation requise
+     2. Phase d'Exécution
+        - Suppression des secrets
+        - Rapport détaillé
+
+## Configuration Détaillée
+
+### 1. Variables GitLab CI/CD Obligatoires
+
+| Variable | Description | Exemple | 
 |----------|-------------|---------|
-| `TARGET_USER` | Compte utilisateur cible | `osadmin` |
-| `TARGET_HOST` | Hôte(s) cible(s) | Tous les hôtes |
+| `CAV_ID_TENANT` | Identifiant unique du tenant dans Vault | `cav01ev01ocb0006023` | 
 
-## Utilisation
+### 2. Variables Optionnelles et Comportement
 
-### Exécution Standard
+| Variable | Description | Défaut | Format Accepté |
+|----------|-------------|---------|---------------|
+| `CI_TARGET_USER` | Compte utilisateur cible | `osadmin` | `[a-z_][a-z0-9_-]*[$]?` |
+| `CI_TARGET_HOST` | Hôte(s) cible(s) | Tous les hôtes | `host1,host2,host3` |
+| `ACTION` | Type d'opération | `retrieve` | `retrieve`/`delete` |
+| `CONFIRM_DELETE` | Confirmation de suppression | `false` | `true`/`false` |
 
-1. Allez dans `CI/CD > Pipelines`
-2. Sélectionnez le job "retrieve_vm_passwords"
-3. Cliquez sur "Run Pipeline"
-4. Les mots de passe seront exportés dans un fichier ZIP chiffré
+## Guide d'Utilisation Détaillé
 
-### Récupération des Résultats
+### Exécution du Pipeline
 
-1. Dans `CI/CD > Jobs` :
-   - Téléchargez l'artéfact `passwords.zip`
-   - Utilisez le mot de passe ZIP défini pour déchiffrer
+1. **Accès et Configuration**
+   - Navigation : GitLab > Projet > Build > Pipelines 
+   - Cliquer sur "New Pipeline"
+   - Section "Variables" :
+     - Ajouter les variables requises
+     - Respecter les formats spécifiés
 
-### Format des Fichiers
+2. **Configuration des Variables**
+   - Valeurs possibles pour `ACTION` :
+     - `retrieve` : Mode récupération (défaut)
+     - `delete` : Mode suppression
+   - Format des hôtes multiples :
+     ```
+     host1,host2,host3
+     ```
+   - Validation automatique des formats
 
-Le fichier CSV contient trois colonnes :
+3. **Workflow Détaillé**
+
+   **Pour la Récupération :**
+   1. Lancement du pipeline `retrieve_vm_passwords`
+   2. Suivi de l'exécution dans l'interface GitLab
+   3. Téléchargement du ZIP depuis "Job Artifacts"
+   4. Récupération du mot de passe dans Vault :
+      - Chemin : `${VAULT_ROOT_PATH}/CAV/${CAV_ID_TENANT}/...`
+      - Format : `password_DD-MM-YYYY_HHhMM`
+
+   **Pour la Suppression :**
+   1. Premier lancement avec `CONFIRM_DELETE=false`
+   2. Vérification des éléments listés
+   3. Second lancement avec `CONFIRM_DELETE=true`
+   4. Validation du rapport de suppression
+
+### Format des Fichiers de Sortie
+
+**Structure CSV standardisée :**
 ```csv
 hostname,username,password
-serveur1,osadmin,motdepasse1
-serveur2,osadmin,motdepasse2
+server1.domain.com,osadmin,PasswordHash1
+server2.domain.com,osadmin,PasswordHash2
 ```
 
-## Sécurité
+**Caractéristiques :**
+- Encodage UTF-8
+- Séparateur virgule
+- Pas d'échappement des valeurs
+- Une ligne par identifiant
 
-- Mots de passe uniquement disponibles dans le ZIP chiffré
-- Authentification forte via Vault
+## Structure des Chemins Vault
+
+**Hiérarchie complète :**
+```
+${VAULT_ROOT_PATH}/
+└── CAV/
+    └── ${CAV_ID_TENANT}/
+        └── VMs/
+            └── ${VM_NAME}/
+                └── users_system/
+                    └── ${USERNAME}
+```
+
+## Sécurité et Audit
+
+### Protection des Données
+- Chiffrement AES-256 pour les ZIP
+- Stockage des mots de passe dans Vault uniquement
+- Permissions restrictives sur les fichiers (0600)
 - Nettoyage automatique des données temporaires
-- Logs d'audit détaillés
 
-## Structure des Chemins
-
-Les chemins Vault suivent ce modèle :
-```
-${VAULT_ROOT_PATH}/CAV/${CAV_ID_TENANT}/VMs/${VM_NAME}/users_system/${USERNAME}
-```
+### Conformité
+- Gestion sécurisée des secrets
+- Protocole de suppression sécurisé
+- Documentation complète des processus
