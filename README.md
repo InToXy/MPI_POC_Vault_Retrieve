@@ -118,8 +118,8 @@ Système sécurisé de récupération et suppression des mots de passe de VM sto
 
 ## Documentation Détaillée
 
-- [Documentation Technique](docs/technical_justification.md) - Explications des choix techniques et de l'architecture
-- [Guide d'Utilisation](docs/project_documentation.md) - Guide détaillé d'utilisation et de configuration
+- [Justifications Technique](docs/technical_justification.md) - Explications des choix techniques et de l'architecture
+- [Documentation Détaillé](docs/project_documentation.md) - Guide détaillé d'utilisation et de configuration
 
 ## Structure du Projet
 

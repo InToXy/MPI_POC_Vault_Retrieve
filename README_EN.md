@@ -118,8 +118,8 @@ Secure system for retrieving and deleting VM passwords stored in HashiCorp Vault
 
 ## Detailed Documentation
 
-- [Technical Documentation](docs/technical_justification.md) - Technical choices and architecture explanations
-- [User Guide](docs/project_documentation.md) - Detailed usage and configuration guide
+- [Technical Justification](docs/technical_justification_en.md) - Technical choices and architecture explanations
+- [Detailed Project Documentation](docs/project_documentation_en.md) - Detailed usage and configuration guide
 
 ## Project Structure
 
