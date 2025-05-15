@@ -2,85 +2,108 @@
 
 ## Introduction
 
-Ce document détaille les choix techniques concernant l'utilisation d'Ansible et la gestion des artéfacts dans notre système de récupération des mots de passe.
+Ce document détaille les choix techniques et architecturaux de notre système de gestion des mots de passe Vault, incluant la récupération et la suppression sécurisée des secrets.
 
 ## Choix Techniques Principaux
 
-### 1. Ansible comme Outil d'Orchestration
+### 1. Architecture Globale
+
+#### HashiCorp Vault
+- **Choix de la Solution**:
+  - Gestion centralisée des secrets
+  - Support natif des tokens JWT
+  - Modèle de sécurité éprouvé
+  - API REST standardisée
+
+- **Organisation des Données**:
+  - Structure hiérarchique claire
+  - Séparation par tenant
+  - Isolation des environnements
+  - Chemins standardisés
+
+### 2. Ansible comme Outil d'Orchestration
 
 #### Avantages Clés
 - **Modularité**: 
-  - Organisation en tâches réutilisables
-  - Séparation claire des responsabilités
-  - Facilité de maintenance et d'évolution
+  - Organisation en tâches
+  - Séparation des responsabilités
+  - Maintenance simplifiée
 
 - **Gestion des Erreurs**: 
-  - Structure en blocs try/rescue
-  - Traçabilité détaillée des échecs
-  - Mécanismes de reprise intégrés
+  - Blocs try/rescue robustes
+  - Traçabilité des opérations
 
 #### Structure du Code
-- **Playbook Principal**: 
-  - Point d'entrée unique
-  - Configuration centralisée
-  - Gestion des dépendances
+- **Playbooks Spécialisés**: 
+  - Récupération des mots de passe
+  - Suppression des secrets
+  - Configuration des accès
 
-- **Tâches Modulaires**: 
-  - Une tâche par responsabilité
-  - Réutilisation simplifiée
-  - Tests unitaires facilités
+### 3. Intégration GitLab CI/CD
 
-### 2. Gestion des Artéfacts
+#### Pipeline Design
+- **Stages Distincts**:
+  - Validation des paramètres
+  - Exécution des opérations
+
+- **Sécurité**:
+  - Variables d'environnement protégées
+  - Tokens temporaires
+  - Accès restreints
+
+### 4. Gestion des Artéfacts
 
 #### Format CSV
-- **Choix du Format**: 
-  - Structure simple et standardisée
-  - Compatibilité universelle
-  - Facilité de traitement
+- **Standardisation**: 
+  - Structure simple et documentée
+  - Compatibilité maximale
+  - Pas d'échappement complexe
 
-- **Organisation des Données**: 
-  ```csv
-  hostname,username,password
-  server1,user1,password1
-  ```
-  - Format clair et explicite
-  - Pas de caractères spéciaux problématiques
-  - Lecture facilitée
+#### Protection des Données
+- **Chiffrement**:
+  - AES-256 pour les ZIP
+  - Génération cryptographique des mots de passe
+  - OpenSSL pour la sécurité
 
-#### Sécurisation ZIP
-- **Protection des Données**: 
-  - Chiffrement AES-256
-  - Mot de passe robuste requis
-  - Compression des données
-
-- **Cycle de Vie**: 
-  - Création sécurisée
+- **Stockage Temporaire**:
+  - Permissions Unix restrictives (0600)
   - Nettoyage automatique
-  - Expiration configurable
+  - Isolation des données
 
-#### Stockage Temporaire
-- **Sécurité**: 
-  - Fichiers temporaires en mémoire
-  - Permissions restrictives (0600)
-  - Nettoyage systématique
+### 5. Sécurisation des Processus
 
-- **Pipeline CI/CD**: 
-  - Artéfacts limités dans le temps
-  - Accès contrôlé
-  - Traçabilité complète
+#### Récupération des Secrets
+- **Authentification**:
+  - JWT tokens
+
+- **Export Sécurisé**:
+  - ZIP protégé par mot de passe
+  - Mot de passe stocké dans Vault
+  - Durée de vie limitée
+
+#### Suppression des Secrets
+- **Processus en Deux Phases**:
+  - Validation préalable
+  - Confirmation explicite requise
 
 ## Considérations Techniques
 
 ### Performance
-- Exécution rapide des tâches
-- Optimisation des accès fichiers
-- Gestion efficace de la mémoire
+- Optimisation des requêtes API
 
-### Maintenance
-- Code documenté et maintenable
-- Variables paramétrables
-- Tests automatisés
+### Maintenabilité
+- Documentation exhaustive
+- Code modulaire
 
 ### Sécurité
-- Protection des données sensibles
-- Gestion sécurisée des fichiers
+- **Protection des Données**:
+  - chiffrement
+  - Rotation des clés
+  - Nettoyage systématique
+
+- **Audit**:
+  - Horodatage précis
+
+### Conformité
+- Protocoles sécurisés
+- Documentation technique complète
