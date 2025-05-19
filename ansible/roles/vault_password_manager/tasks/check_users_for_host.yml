@@ -1,0 +1,17 @@
+---
+- name: Display checking message
+  debug:
+    msg: "Vérification de l'utilisateur {{ target_user }} sur {{ current_host }}"
+
+- name: Verify secret in Vault
+  community.hashi_vault.vault_read:
+    path: "{{ vault_root_path }}/CAV/{{ tenant_id }}/VMs/{{ current_host }}/users_system/{{ target_user }}"
+    auth_method: token
+  register: vault_check
+  no_log: true
+  failed_when: false
+
+- name: Update host lists
+  set_fact:
+    exists_hosts: "{{ exists_hosts + [current_host] }}"
+  when: vault_check is succeeded and vault_check.data is defined

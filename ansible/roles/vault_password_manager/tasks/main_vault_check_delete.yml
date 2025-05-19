@@ -1,0 +1,69 @@
+################################################################################
+# Module de vérification avant suppression des secrets dans HashiCorp Vault
+# 
+# Objectif : Ce module vérifie l'existence des secrets avant suppression et 
+# génère un rapport détaillé.
+################################################################################
+
+############################################################################
+# 1. Initialisation
+############################################################################
+
+- name: Initialize check variables
+  set_fact:
+    vault_root_path: "{{ vault_root_path }}"
+    exists_hosts: []     # Liste des hôtes où l'utilisateur existe
+    not_found_hosts: []  # Liste des hôtes où l'utilisateur n'existe pas
+    hosts_list: "{{ target_host.split(',') }}"
+
+############################################################################
+# 2. Vérification par hôte
+############################################################################
+
+- name: Check user existence on each host
+  include_tasks: check_users_for_host.yml
+  loop: "{{ hosts_list }}"
+  loop_control:
+    loop_var: current_host
+
+
+############################################################################
+# 3. Génération du résumé
+############################################################################
+
+- name: Calculate not found hosts
+  set_fact:
+    not_found_hosts: "{{ hosts_list | difference(exists_hosts) }}"
+
+- name: Display detailed summary
+  debug:
+    msg: |
+      ⚠️ RÉSUMÉ DE LA VÉRIFICATION DE SUPPRESSION
+      ==========================================
+      
+      Utilisateur à supprimer : {{ target_user }}
+      
+      📊 Statistiques :
+      ---------------
+      Total des machines vérifiées : {{ hosts_list | length }}
+      Utilisateur trouvé sur : {{ exists_hosts | length }} machine(s)
+      Utilisateur non trouvé sur : {{ not_found_hosts | length }} machine(s)
+      
+      ℹ️ Détails :
+      ----------
+      {% if exists_hosts | length > 0 %}
+      Machines où l'utilisateur existe :
+      {% for host in exists_hosts %}
+      - {{ host }}
+      {% endfor %}
+      {% endif %}
+      
+      {% if not_found_hosts | length > 0 %}
+      Machines où l'utilisateur n'existe pas :
+      {% for host in not_found_hosts %}
+      - {{ host }}
+      {% endfor %}
+      {% endif %}
+      
+      ⚠️ ATTENTION : Pour procéder à la suppression, utilisez l'étape suivante du pipeline.
+      La suppression concernera uniquement les machines où l'utilisateur existe.

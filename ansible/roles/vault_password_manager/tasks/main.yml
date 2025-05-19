@@ -6,3 +6,7 @@
 - name: Delete secrets from Vault
   include_tasks: main_vault_delete.yml
   when: action == "delete"
+
+- name: Check secrets before deletion
+  include_tasks: main_vault_check_delete.yml
+  when: action == "check_delete"
