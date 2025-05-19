@@ -35,35 +35,65 @@
   set_fact:
     not_found_hosts: "{{ hosts_list | difference(exists_hosts) }}"
 
-- name: Display detailed summary
+- name: Afficher la séparation supérieure
+  debug:
+    msg: "═══════════════════════════════════════════"
+
+- name: Afficher le titre
+  debug:
+    msg: "⚠️  RÉSUMÉ DE LA VÉRIFICATION DE SUPPRESSION"
+
+- name: Afficher la séparation inférieure
+  debug:
+    msg: "═══════════════════════════════════════════"
+
+- name: Afficher l'utilisateur cible
+  debug:
+    msg: "👤 Utilisateur à supprimer : {{ target_user }}"
+
+- name: Afficher la section statistiques
+  debug:
+    msg: "📊 STATISTIQUES"
+
+- name: Afficher les détails statistiques
   debug:
     msg: |
-      ⚠️ RÉSUMÉ DE LA VÉRIFICATION DE SUPPRESSION
-      ==========================================
-      
-      Utilisateur à supprimer : {{ target_user }}
-      
-      📊 Statistiques :
-      ---------------
-      Total des machines vérifiées : {{ hosts_list | length }}
-      Utilisateur trouvé sur : {{ exists_hosts | length }} machine(s)
-      Utilisateur non trouvé sur : {{ not_found_hosts | length }} machine(s)
-      
-      ℹ️ Détails :
-      ----------
-      {% if exists_hosts | length > 0 %}
-      Machines où l'utilisateur existe :
-      {% for host in exists_hosts %}
-      - {{ host }}
-      {% endfor %}
-      {% endif %}
-      
-      {% if not_found_hosts | length > 0 %}
-      Machines où l'utilisateur n'existe pas :
-      {% for host in not_found_hosts %}
-      - {{ host }}
-      {% endfor %}
-      {% endif %}
-      
-      ⚠️ ATTENTION : Pour procéder à la suppression, utilisez l'étape suivante du pipeline.
-      La suppression concernera uniquement les machines où l'utilisateur existe.
+      ▸ Total des machines vérifiées : {{ hosts_list | length }}
+      ▸ Utilisateur trouvé sur      : {{ exists_hosts | length }} machine(s)
+      ▸ Utilisateur non trouvé sur  : {{ not_found_hosts | length }} machine(s)
+
+- name: Afficher le titre des machines avec utilisateur
+  debug:
+    msg: "✅ MACHINES OÙ L'UTILISATEUR EXISTE :"
+  when: exists_hosts | length > 0
+
+- name: Lister les machines avec utilisateur
+  debug:
+    msg: "▸ {{ item }}"
+  loop: "{{ exists_hosts }}"
+  when: exists_hosts | length > 0
+
+- name: Afficher le titre des machines sans utilisateur
+  debug:
+    msg: "❌ MACHINES OÙ L'UTILISATEUR N'EXISTE PAS :"
+  when: not_found_hosts | length > 0
+
+- name: Lister les machines sans utilisateur
+  debug:
+    msg: "▸ {{ item }}"
+  loop: "{{ not_found_hosts }}"
+  when: not_found_hosts | length > 0
+
+- name: Afficher séparation pour avertissement
+  debug:
+    msg: "═══════════════════════════════════════════"
+
+- name: Afficher avertissement
+  debug:
+    msg: "⚠️  ATTENTION"
+
+- name: Afficher instructions
+  debug:
+    msg: |
+      ▸ Pour procéder à la suppression, utilisez l'étape suivante du pipeline.
+      ▸ La suppression concernera uniquement les machines où l'utilisateur existe.

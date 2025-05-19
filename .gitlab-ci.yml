@@ -62,9 +62,6 @@ variables:
     description: "Nom de l'utilisateur cible"
   ANSIBLE_ROOT: ${CI_PROJECT_DIR}/ansible
   VAULT_ROOT_PATH: 'prj_${CI_PROJECT_ROOT_NAMESPACE}'
-  CONFIRM_DELETE:
-      value: "false"
-      description: "Confirmer la suppression (true/false)"
 
 # Scripts d'initialisation exécutés avant chaque job
 before_script:
