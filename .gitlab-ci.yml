@@ -81,7 +81,7 @@ before_script:
     - git clone ${CUSTOMER_INVENTORY_PROJECT} environment
 
     # Configuration des cibles
-    - INVENTORY_FILE="${CI_PROJECT_DIR}/environment/00hosts"
+    - INVENTORY_FILE="00hosts"
     - if [ ! -f "$INVENTORY_FILE" ]; then echo "Le fichier 00hosts n'existe pas dans le dépôt d'inventaire"; exit 1; fi
     - export TARGET_USER="${CI_TARGET_USER:-osadmin}"  # Utilisateur par défaut: osadmin
     
