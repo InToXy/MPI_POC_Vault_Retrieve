@@ -1,7 +1,4 @@
-- name: Setup ZIP password in Vault
-  include_tasks: setup_zip_password.yml
-  when: action == "setup_zip_password"
-
+# This file is part of the Ansible Vault Password Manager role.
 - name: Retrieve passwords from Vault
   include_tasks: main_vault_retrieve.yml
   when: action == "retrieve"

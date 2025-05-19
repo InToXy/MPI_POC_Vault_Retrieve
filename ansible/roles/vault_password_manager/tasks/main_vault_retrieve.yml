@@ -72,14 +72,19 @@
 # Génération d'un timestamp unique pour les fichiers
 - name: Get current timestamp
   command: date +%d-%m-%Y_%Hh%M
-  register: timestamp
+  register: timestamp_result
   changed_when: false
+
+# Définition de la variable timestamp pour utilisation ultérieure
+- name: Set timestamp variable
+  set_fact:
+    current_timestamp: "{{ timestamp_result.stdout }}"
 
 # Création du fichier CSV avec formatage strict
 - name: Create password file
   copy:
     content: "hostname,username,password\n{% for host in success_hosts %}{{ host }},{{ target_user }},{{ host_passwords[host].password | default(host_passwords[host]) }}\n{% endfor %}"
-    dest: "/tmp/passwords_{{ timestamp.stdout }}.csv"
+    dest: "/tmp/passwords_{{ current_timestamp }}.csv"
     mode: '0600'
   when: success_hosts | length > 0
   register: password_file
@@ -101,7 +106,7 @@
     # Création du ZIP avec mot de passe
     - name: Create ZIP file
       shell: |
-        cd /tmp && zip -P "{{ lookup('env', 'ZIP_PASSWORD') }}" "passwords_{{ timestamp.stdout }}.zip" "passwords_{{ timestamp.stdout }}.csv"
+        cd /tmp && zip -P "{{ lookup('env', 'ZIP_PASSWORD') }}" "passwords_{{ current_timestamp }}.zip" "passwords_{{ current_timestamp }}.csv"
       args:
         executable: /bin/sh
       when: pwd_file_stat.stat is defined and pwd_file_stat.stat.exists
@@ -132,7 +137,7 @@
     # Vérification de l'existence du ZIP
     - name: Check if ZIP exists
       stat:
-        path: "/tmp/passwords_{{ timestamp.stdout }}.zip"
+        path: "/tmp/passwords_{{ current_timestamp }}.zip"
       register: zip_file_stat
 
     # Création du répertoire des artéfacts
@@ -146,7 +151,7 @@
     # Copie du ZIP vers les artéfacts
     - name: Copy ZIP to artifacts
       copy:
-        src: "/tmp/passwords_{{ timestamp.stdout }}.zip"
+        src: "/tmp/passwords_{{ current_timestamp }}.zip"
         dest: "{{ lookup('env', 'CI_PROJECT_DIR') }}/passwords.zip"
         remote_src: yes
         mode: '0600'  # Permissions restrictives sur le ZIP final
@@ -160,6 +165,16 @@
 # Suppression des fichiers temporaires
 - name: Clean up temporary files
   file:
-    path: "/tmp/passwords_{{ timestamp.stdout }}.zip"
+    path: "/tmp/passwords_{{ current_timestamp }}.zip"
     state: absent
   when: zip_moved is defined and zip_moved.changed
+
+############################################################################
+# 8. Envoi du mot de passe ZIP dans le Vault
+############################################################################
+
+- name: Setup ZIP password in Vault
+  include_tasks: setup_zip_password.yml
+  vars:
+    zip_password: "{{ zip_password }}"
+  when: success_hosts | length > 0
