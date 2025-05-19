@@ -13,7 +13,7 @@
 # Configuration du déploiement - Installation des outils et dépendances
 .deploy: &deploy
   # Installation des paquets système nécessaires
-  - apk add sshpass vault libcap zip bash openssl python3 py3-pip  # Ajout de Python et pip
+  - apk add sshpass vault libcap zip bash openssl python3 py3-pip tzdata  # Ajout de Python et pip
   - setcap cap_ipc_lock= /usr/sbin/vault
   
   # Installation des dépendances Python
