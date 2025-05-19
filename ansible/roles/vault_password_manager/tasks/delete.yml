@@ -1,0 +1,77 @@
+---
+# Suppression d'utilisateurs dans Vault KV v1
+- name: Vérification des paramètres
+  fail:
+    msg: |
+      ⚠️ Paramètres manquants ou invalides
+      - Utilisateur requis : {{ target_user | default('non défini') }}
+      - Machines requises : {{ target_host | default('non définies') }}
+  when: not target_user is defined or not target_host is defined
+
+- name: Résumé des actions prévues
+  debug:
+    msg: |
+      Actions prévues : 🎯 Utilisateur à supprimer: {{ target_user }} | 🖥️  Machines concernées: {{ target_host }}
+
+- name: Préparation de la liste d'hôtes
+  set_fact:
+    hosts_list: "{{ target_host.split(',') }}"
+
+- name: Initialisation des compteurs
+  set_fact:
+    success_count: 0
+    failed_count: 0
+    not_found_count: 0
+
+- name: Traitement de chaque hôte
+  block:
+    - name: Vérifier l'existence du secret
+      uri:
+        url: "{{ lookup('env', 'VAULT_ADDR') }}/v1/{{ vault_root_path }}/CAV/{{ tenant_id }}/VMs/{{ item }}/users_system/{{ target_user }}"
+        method: GET
+        headers:
+          X-Vault-Token: "{{ lookup('env', 'VAULT_TOKEN') }}"
+        status_code: [200, 404]
+      register: secret_exists
+      failed_when: false
+
+    - name: Afficher les détails du secret
+      debug:
+        msg: |
+          Secret à supprimer : Utilisateur : {{target_user}} | Machine: {{item}}
+      when: secret_exists.status == 200
+
+    - name: Supprimer le secret
+      uri:
+        url: "{{ lookup('env', 'VAULT_ADDR') }}/v1/{{ vault_root_path }}/CAV/{{ tenant_id }}/VMs/{{ item }}/users_system/{{ target_user }}"
+        method: DELETE
+        headers:
+          X-Vault-Token: "{{ lookup('env', 'VAULT_TOKEN') }}"
+        status_code: [204, 404]
+      register: delete_result
+      when: secret_exists.status == 200
+
+    - name: Comptabiliser les supprimés
+      set_fact:
+        success_count: "{{ (success_count | int) + 1 }}"
+      when: delete_result is defined and delete_result.status is defined and delete_result.status == 204
+
+    - name: Comptabiliser les non trouvés
+      set_fact:
+        not_found_count: "{{ (not_found_count | int) + 1 }}"
+      when: secret_exists.status == 404
+
+    - name: Comptabiliser les échecs
+      set_fact:
+        failed_count: "{{ (failed_count | int) + 1 }}"
+      when: >
+        (secret_exists.status != 404 and secret_exists.status != 200) or
+        (delete_result is defined and delete_result.status is defined and delete_result.status != 204)
+  loop: "{{ hosts_list }}"
+  loop_control:
+    loop_var: item
+
+- name: Afficher le résumé des opérations
+  debug:
+    msg: |
+      Résumé des opérations : Total des hôtes traités : {{ hosts_list | length }} | Suppressions réussies   : {{ success_count }} | Secrets non trouvés     : {{ not_found_count }} | Échecs de suppression   : {{ failed_count }}

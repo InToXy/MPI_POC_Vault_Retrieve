@@ -1,0 +1,11 @@
+- name: Setup ZIP password in Vault
+  include_tasks: setup_zip_password.yml
+  when: action == "setup_zip_password"
+
+- name: Retrieve passwords from Vault
+  include_tasks: retrieve.yml
+  when: action == "retrieve"
+
+- name: Delete secrets from Vault
+  include_tasks: delete.yml
+  when: action == "delete"

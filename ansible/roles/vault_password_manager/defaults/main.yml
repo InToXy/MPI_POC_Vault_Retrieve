@@ -1,0 +1,8 @@
+action: retrieve
+target_user: osadmin
+target_host: ""
+tenant_id: ""
+vault_root_path: ""
+zip_password: ""
+timestamp: ""
+confirm_delete: false

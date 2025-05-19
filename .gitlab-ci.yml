@@ -111,35 +111,22 @@ retrieve_vm_passwords:
       - passwords.zip
     expire_in: 1 day
 
-  # Exécution du playbook Ansible avec génération et stockage du mot de passe
+  # Exécution du rôle Ansible pour la récupération
   script:
     - cd ${ANSIBLE_ROOT}
-    
-    # Génération du mot de passe ZIP avec heure française
-    - apk add tzdata  # Installation du support des fuseaux horaires
-    - cp /usr/share/zoneinfo/Europe/Paris /etc/localtime  # Configuration du fuseau horaire
     - export TIMESTAMP=$(date '+%d-%m-%Y_%Hh%M')  # Format avec 'h' et heure française
     - export ZIP_PASSWORD=$(openssl rand -base64 32)
-    
-    # Création et stockage du mot de passe via Ansible
-    - |
-      ansible-playbook -e "timestamp=${TIMESTAMP}" \
+    - ansible-playbook vault_password_manager.yml \
+        -e "action=retrieve" \
+        -e "timestamp=${TIMESTAMP}" \
         -e "zip_password=${ZIP_PASSWORD}" \
         -e "tenant_id=${CAV_ID_TENANT}" \
         -e "vault_root_path=${VAULT_ROOT_PATH}" \
-        setup_vault_password.yml
-
-    # Exécution du playbook principal
-    - |
-      ansible-playbook -u $TARGET_USER \
-        -e "tenant_id=$CAV_ID_TENANT" \
-        -e "target_host=$TARGET_HOST" \
-        -e "zip_password=$ZIP_PASSWORD" \
-        -e "vault_password_path=${VAULT_ROOT_PATH}/CAV/${CAV_ID_TENANT}/Vault_Password_Retrieval_System/password_${TIMESTAMP}" \
-        main_vault_retrieve.yml
+        -e "target_host=${TARGET_HOST}" \
+        -e "target_user=${TARGET_USER}"
 
   rules:
-    - if: '$ACTION == "retrieve" || $ACTION == ""'  # Ajout du cas par défaut
+    - if: '$ACTION == "retrieve" || $ACTION == ""'
       when: manual
 
 # Job de suppression d'un mot de passe
@@ -150,18 +137,9 @@ delete_vm_password:
       aud: $CI_SERVER_URL
   extends: .image_and_tags
 
-  rules:
-    - if: '$ACTION != "delete"'
-      when: never
-    - if: '$ACTION == "delete" && $CONFIRM_DELETE == "true"'
-      when: manual
-      allow_failure: false
-    - if: '$ACTION == "delete"'
-      when: manual
-      allow_failure: true
-
-  # Script d'exécution
+  # Exécution du rôle Ansible pour la suppression
   script:
+    - cd ${ANSIBLE_ROOT}
     - |
       if [ "$CONFIRM_DELETE" != "true" ]; then
         echo "⚠️ ATTENTION! Action annulée."
@@ -171,13 +149,20 @@ delete_vm_password:
         echo "1. Définir la variable CONFIRM_DELETE=true" 
         echo "2. Relancer le job manuellement"
         exit 1
-            fi
-    - echo "✅ Suppression confirmée, exécution en cours..."
-    - cd ${ANSIBLE_ROOT}
-    - |
-      ansible-playbook \
-        -e "target_host=$TARGET_HOST" \
-        -e "target_user=$CI_TARGET_USER" \
-        -e "tenant_id=$CAV_ID_TENANT" \
-        -e "vault_root_path=$VAULT_ROOT_PATH" \
-        delete_vault_secret.yml
+      fi
+    - ansible-playbook vault_password_manager.yml \
+        -e "action=delete" \
+        -e "tenant_id=${CAV_ID_TENANT}" \
+        -e "vault_root_path=${VAULT_ROOT_PATH}" \
+        -e "target_host=${TARGET_HOST}" \
+        -e "target_user=${TARGET_USER}"
+
+  rules:
+    - if: '$ACTION != "delete"'
+      when: never
+    - if: '$ACTION == "delete" && $CONFIRM_DELETE == "true"'
+      when: manual
+      allow_failure: false
+    - if: '$ACTION == "delete"'
+      when: manual
+      allow_failure: true
