@@ -112,6 +112,7 @@ retrieve_vm_passwords:
   # Exécution du rôle Ansible pour la récupération
   script:
     - cd ${ANSIBLE_ROOT}
+    - export TZ=Europe/Paris
     - export TIMESTAMP=$(date '+%d-%m-%Y_%Hh%M')
     - export ZIP_PASSWORD=$(openssl rand -base64 32)
     - >- 
