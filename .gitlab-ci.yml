@@ -48,8 +48,6 @@
 # Configuration de l'environnement d'exécution
 .image_and_tags:
   image: cytopia/ansible:latest  # Image Docker avec Ansible préinstallé
-  tags:
-    - ansible  # Utilisation des runners tagged 'ansible'
 
 # Variables globales du pipeline avec descriptions
 variables:
