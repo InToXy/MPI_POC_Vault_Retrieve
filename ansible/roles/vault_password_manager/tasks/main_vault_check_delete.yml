@@ -49,18 +49,6 @@
     msg: |
       Total des machines vérifiées: {{ hosts_list | length }} | Utilisateurs trouvés sur: {{ exists_hosts | length }} machine(s) | Utilisateurs non trouvés sur: {{ not_found_hosts | length }} machine(s)
 
-- name: Afficher le titre des machines avec utilisateur
-  debug:
-    msg: "MACHINES OÙ LES UTILISATEURS EXISTENT : {{ item }}"
-  loop: "{{ exists_hosts }}"
-  when: exists_hosts | length > 0
-
-- name: Afficher le titre des machines sans utilisateur
-  debug:
-    msg: "MACHINES OÙ LES UTILISATEURS N'EXISTENT PAS : {{ item }}"
-  loop: "{{ not_found_hosts }}"
-  when: not_found_hosts | length > 0
-
 - name: Afficher avertissement
   debug:
     msg: "Pour procéder à la suppression, utilisez l'étape suivante du pipeline. | La suppression concernera uniquement les machines où les utilisateurs existent."
@@ -69,14 +57,9 @@
 - name: Afficher le résumé par machine
   debug:
     msg: |
-      MACHINE : {{ host }}
-      UTILISATEURS PRÉSENTS :
-      {% for combo in host_user_combinations %}
-        {% if combo[0] == host %}
-      ▸ {{ combo[1] }}
+      MACHINE : {{ host }} UTILISATEURS PRÉSENTS : {% for combo in host_user_combinations %}{% if combo[0] == host %} {{ combo[1] }}
         {% endif %}
       {% endfor %}
-      ───────────────────────
   loop: "{{ exists_hosts | unique }}"
   loop_control:
     loop_var: host
