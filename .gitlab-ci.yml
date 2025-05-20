@@ -94,21 +94,25 @@ stages:
   - check_delete
   - confirm_delete
 
-# Job de récupération des mots de passe
-retrieve_vm_passwords:
-  stage: retrieve_password
+# Template de base pour tous les jobs
+.base_job:
+  image: cytopia/ansible:latest
   id_tokens:
     VAULT_ID_TOKEN:
       aud: $CI_SERVER_URL
   extends: .image_and_tags
-
-  # Configuration des artéfacts
-  artifacts:
+  cache:
+    key: ${CI_COMMIT_REF_SLUG}
     paths:
-      - passwords.zip
-    expire_in: 1 day
+      - /var/cache/apk
+      - ~/.cache/pip
 
-  # Exécution du rôle Ansible pour la récupération
+# Job de récupération des mots de passe
+retrieve_vm_passwords:
+  extends: .base_job
+  stage: retrieve_password
+  variables:
+    ACTION: "retrieve"
   script:
     - cd ${ANSIBLE_ROOT}
     - export TZ=Europe/Paris
@@ -123,18 +127,20 @@ retrieve_vm_passwords:
       -e "vault_root_path=${VAULT_ROOT_PATH}" 
       -e "target_host=${TARGET_HOST}" 
       -e "target_user=${TARGET_USER}"
-
+  artifacts:
+    paths:
+      - passwords.zip
+    expire_in: 1 day
   rules:
     - if: '$ACTION == "retrieve" || $ACTION == ""'
       when: manual
 
-# Job de vérification avant suppression
+# Job de vérification
 check_vm_password:
+  extends: .base_job
   stage: check_delete
-  id_tokens:
-    VAULT_ID_TOKEN:
-      aud: $CI_SERVER_URL
-  extends: .image_and_tags
+  variables:
+    ACTION: "check_delete"
   script:
     - cd ${ANSIBLE_ROOT}
     - >- 
@@ -148,13 +154,12 @@ check_vm_password:
     - if: '$ACTION == "delete"'
       when: manual
 
-# Job de confirmation et suppression
+# Job de suppression
 confirm_vm_password:
+  extends: .base_job
   stage: confirm_delete
-  id_tokens:
-    VAULT_ID_TOKEN:
-      aud: $CI_SERVER_URL
-  extends: .image_and_tags
+  variables:
+    ACTION: "delete"
   script:
     - cd ${ANSIBLE_ROOT}
     - >- 
