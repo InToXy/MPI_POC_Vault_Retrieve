@@ -64,3 +64,30 @@
 - name: Afficher avertissement
   debug:
     msg: "Pour procéder à la suppression, utilisez l'étape suivante du pipeline. | La suppression concernera uniquement les machines où les utilisateurs existent."
+
+- name: Afficher le résumé par machine
+  debug:
+    msg: |
+      MACHINE : {{ host }}
+      UTILISATEURS PRÉSENTS :
+      {% for combination in host_user_combinations %}
+        {% if combination[0] == host %}
+      ▸ {{ combination[1] }}
+        {% endif %}
+      {% endfor %}
+      ───────────────────────
+  loop: "{{ exists_hosts | unique }}"
+  loop_control:
+    loop_var: host
+  when: exists_hosts | length > 0
+  vars:
+    host_user_combinations: "{{ hosts_list | product(users_list) | list | select('match_combination') | list }}"
+  vars_files:
+    - name: match_combination
+      test: |
+        {% for item in exists_hosts %}
+          {% if item[0] == item[0] %}
+            true
+          {% endif %}
+        {% endfor %}
+        false

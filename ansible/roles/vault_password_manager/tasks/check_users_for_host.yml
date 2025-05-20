@@ -11,7 +11,8 @@
   no_log: true
   failed_when: false
 
-- name: Update host lists
+- name: Update host and combination lists
   set_fact:
     exists_hosts: "{{ exists_hosts + [current_combination[0]] }}"
+    host_user_combinations: "{{ host_user_combinations | default([]) + [current_combination] }}"
   when: vault_check is succeeded and vault_check.data is defined
