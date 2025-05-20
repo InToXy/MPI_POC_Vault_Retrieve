@@ -48,7 +48,7 @@
 - name: Afficher le résumé par machine
   debug:
     msg: |
-      MACHINE : {{ host }} UTILISATEURS PRÉSENTS : {% for combo in host_user_combinations %}{% if combo[0] == host %}{{ combo[1] }}|{% endif %}{% endfor %}
+      "MACHINE : {{ host }} UTILISATEURS PRÉSENTS : {% for combo in host_user_combinations %}{% if combo[0] == host %}{{ combo[1] }} | {% endif %}{% endfor %}"
   loop: "{{ exists_hosts | unique }}"
   loop_control:
     loop_var: host
