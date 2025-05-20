@@ -10,10 +10,6 @@
 # - Protection des données sensibles
 ################################################################################
 
-# Configuration de l'environnement d'exécution
-.image_and_tags:
-  image: cytopia/ansible:latest  # Image Docker avec Ansible préinstallé
-
 # Variables globales du pipeline avec descriptions
 variables:
   ACTION:
@@ -48,18 +44,17 @@ stages:
       - ~/.cache/pip
       - ~/.ansible
       - /tmp/.setup_done
+      - /tmp/.env_setup
     policy: pull-push
   before_script:
-    - |
-      setup_environment() {
+    - | 
+      if [ ! -f /tmp/.setup_done ]; then
         # Installation des outils
         apk add sshpass vault libcap zip bash openssl python3 py3-pip tzdata openssh-client git
         setcap cap_ipc_lock= /usr/sbin/vault
         pip3 install --upgrade pip
         pip3 install hvac
         ansible-galaxy collection install community.hashi_vault
-        apk update && apk add git
-        git config --global url."https://gitlab-ci-token:$CI_JOB_TOKEN@sourcehub.orange-business.com".insteadOf https://sourcehub.orange-business.com
         
         # Configuration des accès
         export VAULT_ADDR="https://vault.factory.orange-business.com:8200"
@@ -68,23 +63,32 @@ stages:
         eval $(ssh-agent -s)
         echo "$SSH_PRIVATE_KEY" | tr -d '\r' | ssh-add - > /dev/null
         mkdir -p ~/.ssh && chmod 700 ~/.ssh
-      }
-
-      # Vérification et setup initial si nécessaire
-      if [ ! -f /tmp/.setup_done ]; then
-        setup_environment
+        
+        # Configuration commune initiale
+        export ANSIBLE_FORCE_COLOR=true
+        export ANSIBLE_HOST_KEY_CHECKING=False
+        git clone ${CUSTOMER_INVENTORY_PROJECT} environment || true
+        INVENTORY_FILE="00hosts"
+        if [ ! -f "$INVENTORY_FILE" ]; then 
+          echo "Le fichier 00hosts n'existe pas"
+          exit 1
+        fi
+        export TARGET_USER="${CI_TARGET_USER:-osadmin}"
+        export TARGET_HOSTS=$(awk '/^\[all\]/ {flag=1; next} /^\[/ {flag=0} flag && NF>=1 {print $1}' $INVENTORY_FILE | tr '\n' ',' | sed 's/,$//')
+        export TARGET_HOST="${CI_TARGET_HOST:-$TARGET_HOSTS}"
+        
+        # Sauvegarde des variables d'environnement
+        env | grep "TARGET\|ANSIBLE" > /tmp/.env_setup
+        
         touch /tmp/.setup_done
+      else
+        # Restauration des variables d'environnement
+        if [ -f /tmp/.env_setup ]; then
+          source /tmp/.env_setup
+        fi
       fi
-
-    # Configuration commune pour tous les jobs
-    - export ANSIBLE_FORCE_COLOR=true
-    - export ANSIBLE_HOST_KEY_CHECKING=False
-    - git clone ${CUSTOMER_INVENTORY_PROJECT} environment || true
-    - INVENTORY_FILE="00hosts"
-    - if [ ! -f "$INVENTORY_FILE" ]; then echo "Le fichier 00hosts n'existe pas"; exit 1; fi
-    - export TARGET_USER="${CI_TARGET_USER:-osadmin}"
-    - export TARGET_HOSTS=$(awk '/^\[all\]/ {flag=1; next} /^\[/ {flag=0} flag && NF>=1 {print $1}' $INVENTORY_FILE | tr '\n' ',' | sed 's/,$//')
-    - export TARGET_HOST="${CI_TARGET_HOST:-$TARGET_HOSTS}"
+      
+    # Affichage des informations (toujours exécuté)
     - echo "Interrogation des machines = ${TARGET_HOST}"
     - echo "Utilisateur = ${TARGET_USER}"
 
