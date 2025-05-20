@@ -15,16 +15,17 @@
     exists_hosts: []     # Liste des hôtes où l'utilisateur existe
     not_found_hosts: []  # Liste des hôtes où l'utilisateur n'existe pas
     hosts_list: "{{ target_host.split(',') }}"
+    users_list: "{{ target_user.split(',') }}"
 
 ############################################################################
 # 2. Vérification par hôte
 ############################################################################
 
-- name: Check user existence on each host
+- name: Check users existence on each host
   include_tasks: check_users_for_host.yml
-  loop: "{{ hosts_list }}"
+  loop: "{{ hosts_list | product(users_list) | list }}"
   loop_control:
-    loop_var: current_host
+    loop_var: current_combination
 
 
 ############################################################################
@@ -39,27 +40,27 @@
   debug:
     msg: "RÉSUMÉ DE LA VÉRIFICATION DE SUPPRESSION"
 
-- name: Afficher l'utilisateur cible
+- name: Afficher les utilisateurs cibles
   debug:
-    msg: "Utilisateur à supprimer : {{ target_user }}"
+    msg: "Utilisateurs à supprimer : {{ users_list | join(', ') }}"
 
 - name: Afficher les détails statistiques
   debug:
     msg: |
-      Total des machines vérifiées : {{ hosts_list | length }} | Utilisateur trouvé sur      : {{ exists_hosts | length }} machine(s) | Utilisateur non trouvé sur  : {{ not_found_hosts | length }} machine(s)
+      Total des machines vérifiées: {{ hosts_list | length }} | Utilisateurs trouvés sur: {{ exists_hosts | length }} machine(s) | Utilisateurs non trouvés sur: {{ not_found_hosts | length }} machine(s)
 
 - name: Afficher le titre des machines avec utilisateur
   debug:
-    msg: "MACHINES OÙ L'UTILISATEUR EXISTE : {{ item }}"
+    msg: "MACHINES OÙ LES UTILISATEURS EXISTENT : {{ item }}"
   loop: "{{ exists_hosts }}"
   when: exists_hosts | length > 0
 
 - name: Afficher le titre des machines sans utilisateur
   debug:
-    msg: "MACHINES OÙ L'UTILISATEUR N'EXISTE PAS : {{ item }}"
+    msg: "MACHINES OÙ LES UTILISATEURS N'EXISTENT PAS : {{ item }}"
   loop: "{{ not_found_hosts }}"
   when: not_found_hosts | length > 0
 
 - name: Afficher avertissement
   debug:
-    msg: "Pour procéder à la suppression, utilisez l'étape suivante du pipeline. | La suppression concernera uniquement les machines où l'utilisateur existe."
+    msg: "Pour procéder à la suppression, utilisez l'étape suivante du pipeline. | La suppression concernera uniquement les machines où les utilisateurs existent."
