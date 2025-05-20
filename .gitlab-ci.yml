@@ -53,7 +53,7 @@ stages:
     - |
       setup_environment() {
         # Installation des outils
-        apk add sshpass vault libcap zip bash openssl python3 py3-pip tzdata
+        apk add sshpass vault libcap zip bash openssl python3 py3-pip tzdata openssh-client git
         setcap cap_ipc_lock= /usr/sbin/vault
         pip3 install --upgrade pip
         pip3 install hvac
