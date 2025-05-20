@@ -63,30 +63,6 @@ variables:
   ANSIBLE_ROOT: ${CI_PROJECT_DIR}/ansible
   VAULT_ROOT_PATH: 'prj_${CI_PROJECT_ROOT_NAMESPACE}'
 
-# Scripts d'initialisation exécutés avant chaque job
-before_script:
-    - *deploy  # Installation des outils
-    - *authentification  # Configuration des accès
-    
-    # Configuration Ansible
-    - export ANSIBLE_FORCE_COLOR=true
-    - export ANSIBLE_HOST_KEY_CHECKING=False
-
-    # Récupération de l'inventaire dynamique
-    - git clone ${CUSTOMER_INVENTORY_PROJECT} environment
-
-    # Configuration des cibles
-    - INVENTORY_FILE="00hosts"
-    - if [ ! -f "$INVENTORY_FILE" ]; then echo "Le fichier 00hosts n'existe pas dans le dépôt d'inventaire"; exit 1; fi
-    - export TARGET_USER="${CI_TARGET_USER:-osadmin}"  # Utilisateur par défaut: osadmin
-    
-    # Extraction de la liste des hôtes depuis l'inventaire
-    - export TARGET_HOSTS=$(awk '/^\[all\]/ {flag=1; next} /^\[/ {flag=0} flag && NF>=1 {print $1}' $INVENTORY_FILE | tr '\n' ',' | sed 's/,$//')
-    - export TARGET_HOST="${CI_TARGET_HOST:-$TARGET_HOSTS}"
-    
-    # Logs de configuration
-    - echo "Interrogation des machines = ${TARGET_HOST}"
-    - echo "Utilisateur = ${TARGET_USER}"
 
 # Définition des étapes du pipeline
 stages:
@@ -100,12 +76,36 @@ stages:
   id_tokens:
     VAULT_ID_TOKEN:
       aud: $CI_SERVER_URL
-  extends: .image_and_tags
   cache:
-    key: ${CI_COMMIT_REF_SLUG}
+    key: pipeline-${CI_PIPELINE_ID}  # Cache par pipeline
     paths:
       - /var/cache/apk
       - ~/.cache/pip
+      - ~/.ansible
+      - /tmp/.setup_done
+    policy: pull-push  # Important pour partager entre les jobs
+  before_script:
+    # Vérification si l'initialisation a déjà été faite
+    - >
+      if [ ! -f /tmp/.setup_done ]; then
+        *deploy
+        *authentification
+        touch /tmp/.setup_done
+      fi
+    - export ANSIBLE_FORCE_COLOR=true
+    - export ANSIBLE_HOST_KEY_CHECKING=False
+    - git clone ${CUSTOMER_INVENTORY_PROJECT} environment || true
+    - INVENTORY_FILE="00hosts"
+    - if [ ! -f "$INVENTORY_FILE" ]; then echo "Le fichier 00hosts n'existe pas dans le dépôt d'inventaire"; exit 1; fi
+    - export TARGET_USER="${CI_TARGET_USER:-osadmin}"  # Utilisateur par défaut: osadmin
+    
+    # Extraction de la liste des hôtes depuis l'inventaire
+    - export TARGET_HOSTS=$(awk '/^\[all\]/ {flag=1; next} /^\[/ {flag=0} flag && NF>=1 {print $1}' $INVENTORY_FILE | tr '\n' ',' | sed 's/,$//')
+    - export TARGET_HOST="${CI_TARGET_HOST:-$TARGET_HOSTS}"
+    
+    # Logs de configuration
+    - echo "Interrogation des machines = ${TARGET_HOST}"
+    - echo "Utilisateur = ${TARGET_USER}"
 
 # Job de récupération des mots de passe
 retrieve_vm_passwords:
