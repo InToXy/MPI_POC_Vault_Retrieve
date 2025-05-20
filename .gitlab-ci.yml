@@ -63,6 +63,16 @@ retrieve_vm_passwords:
   before_script:
     - *deploy
     - *authentification
+    - export ANSIBLE_FORCE_COLOR=true
+    - export ANSIBLE_HOST_KEY_CHECKING=False
+    - git clone ${CUSTOMER_INVENTORY_PROJECT} environment
+    - INVENTORY_FILE="00hosts"
+    - if [ ! -f "$INVENTORY_FILE" ]; then echo "Le fichier 00hosts n'existe pas dans le dépôt d'inventaire"; exit 1; fi
+    - export TARGET_USER="${CI_TARGET_USER:-osadmin}"
+    - export TARGET_HOSTS=$(awk '/^\[all\]/ {flag=1; next} /^\[/ {flag=0} flag && NF>=1 {print $1}' $INVENTORY_FILE | tr '\n' ',' | sed 's/,$//')
+    - export TARGET_HOST="${CI_TARGET_HOST:-$TARGET_HOSTS}"
+    - echo "Interrogation des machines = ${TARGET_HOST}"
+    - echo "Utilisateur = ${TARGET_USER}"
     - export TZ=Europe/Paris
     - export TIMESTAMP=$(date '+%d-%m-%Y_%Hh%M')
     - export ZIP_PASSWORD=$(openssl rand -base64 32)
