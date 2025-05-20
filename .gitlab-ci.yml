@@ -10,6 +10,45 @@
 # - Protection des données sensibles
 ################################################################################
 
+# Configuration du déploiement - Installation des outils et dépendances
+.deploy: &deploy
+  # Installation des paquets système nécessaires
+  - apk add sshpass vault libcap zip bash openssl python3 py3-pip tzdata  # Ajout de Python et pip
+  - setcap cap_ipc_lock= /usr/sbin/vault
+  
+  # Installation des dépendances Python
+  - pip3 install --upgrade pip
+  - pip3 install hvac  # Installation de HVAC
+  
+  # Installation des collections Ansible requises
+  - ansible-galaxy collection install community.hashi_vault
+
+  # Configuration de Git
+  - apk update && apk add git
+  - git config --global url."https://gitlab-ci-token:$CI_JOB_TOKEN@sourcehub.orange-business.com".insteadOf https://sourcehub.orange-business.com
+
+# Configuration de l'authentification et des accès sécurisés
+.authentification: &authentification
+  # Configuration de l'accès à Vault
+  - export VAULT_ADDR="https://vault.factory.orange-business.com:8200"
+  - export VAULT_TOKEN="$(vault write -field=token auth/sourcehub/login role=project-${CI_PROJECT_ID} jwt=${VAULT_ID_TOKEN})"
+  
+  # Configuration SSH sécurisée
+  - export SSH_PRIVATE_KEY="$(vault read -field=MYRUNNER_SSH_PRIVATE_KEY ${VAULT_ROOT_PATH}/CAV/${CAV_ID_TENANT}/VMs/obs_myrunner)"
+  - 'which ssh-agent || ( apk update && apk add openssh-client )'
+  - eval $(ssh-agent -s)
+  - echo "$SSH_PRIVATE_KEY" | tr -d '\r' | ssh-add - > /dev/null
+  
+  # Sécurisation du répertoire SSH
+  - mkdir -p ~/.ssh
+  - chmod 700 ~/.ssh  # Permissions restrictives
+  
+  # Configuration de l'accès à l'inventaire
+  - export CUSTOMER_INVENTORY_PROJECT=${CI_SERVER_URL}/${CI_PROJECT_ROOT_NAMESPACE}/inventory.git
+# Configuration de l'environnement d'exécution
+.image_and_tags:
+  image: cytopia/ansible:latest  # Image Docker avec Ansible préinstallé
+
 # Variables globales du pipeline avec descriptions
 variables:
   ACTION:
@@ -24,6 +63,30 @@ variables:
   ANSIBLE_ROOT: ${CI_PROJECT_DIR}/ansible
   VAULT_ROOT_PATH: 'prj_${CI_PROJECT_ROOT_NAMESPACE}'
 
+# Scripts d'initialisation exécutés avant chaque job
+before_script:
+    - *deploy  # Installation des outils
+    - *authentification  # Configuration des accès
+    
+    # Configuration Ansible
+    - export ANSIBLE_FORCE_COLOR=true
+    - export ANSIBLE_HOST_KEY_CHECKING=False
+
+    # Récupération de l'inventaire dynamique
+    - git clone ${CUSTOMER_INVENTORY_PROJECT} environment
+
+    # Configuration des cibles
+    - INVENTORY_FILE="00hosts"
+    - if [ ! -f "$INVENTORY_FILE" ]; then echo "Le fichier 00hosts n'existe pas dans le dépôt d'inventaire"; exit 1; fi
+    - export TARGET_USER="${CI_TARGET_USER:-osadmin}"  # Utilisateur par défaut: osadmin
+    
+    # Extraction de la liste des hôtes depuis l'inventaire
+    - export TARGET_HOSTS=$(awk '/^\[all\]/ {flag=1; next} /^\[/ {flag=0} flag && NF>=1 {print $1}' $INVENTORY_FILE | tr '\n' ',' | sed 's/,$//')
+    - export TARGET_HOST="${CI_TARGET_HOST:-$TARGET_HOSTS}"
+    
+    # Logs de configuration
+    - echo "Interrogation des machines = ${TARGET_HOST}"
+    - echo "Utilisateur = ${TARGET_USER}"
 
 # Définition des étapes du pipeline
 stages:
@@ -31,73 +94,21 @@ stages:
   - check_delete
   - confirm_delete
 
-# Template de base pour tous les jobs
-.base_job:
-  image: cytopia/ansible:latest
+# Job de récupération des mots de passe
+retrieve_vm_passwords:
+  stage: retrieve_password
   id_tokens:
     VAULT_ID_TOKEN:
       aud: $CI_SERVER_URL
-  cache:
-    key: pipeline-${CI_PIPELINE_ID}
-    paths:
-      - /var/cache/apk
-      - ~/.cache/pip
-      - ~/.ansible
-      - /tmp/.setup_done
-      - /tmp/.env_setup
-    policy: pull-push
-  before_script:
-    - | 
-      if [ ! -f /tmp/.setup_done ]; then
-        # Installation des outils
-        apk add sshpass vault libcap zip bash openssl python3 py3-pip tzdata openssh-client git
-        setcap cap_ipc_lock= /usr/sbin/vault
-        pip3 install --upgrade pip
-        pip3 install hvac
-        ansible-galaxy collection install community.hashi_vault
-        
-        # Configuration des accès
-        export VAULT_ADDR="https://vault.factory.orange-business.com:8200"
-        export VAULT_TOKEN="$(vault write -field=token auth/sourcehub/login role=project-${CI_PROJECT_ID} jwt=${VAULT_ID_TOKEN})"
-        export SSH_PRIVATE_KEY="$(vault read -field=MYRUNNER_SSH_PRIVATE_KEY ${VAULT_ROOT_PATH}/CAV/${CAV_ID_TENANT}/VMs/obs_myrunner)"
-        eval $(ssh-agent -s)
-        echo "$SSH_PRIVATE_KEY" | tr -d '\r' | ssh-add - > /dev/null
-        mkdir -p ~/.ssh && chmod 700 ~/.ssh
-        
-        # Configuration commune initiale
-        export ANSIBLE_FORCE_COLOR=true
-        export ANSIBLE_HOST_KEY_CHECKING=False
-        git clone ${CUSTOMER_INVENTORY_PROJECT} environment || true
-        INVENTORY_FILE="00hosts"
-        if [ ! -f "$INVENTORY_FILE" ]; then 
-          echo "Le fichier 00hosts n'existe pas"
-          exit 1
-        fi
-        export TARGET_USER="${CI_TARGET_USER:-osadmin}"
-        export TARGET_HOSTS=$(awk '/^\[all\]/ {flag=1; next} /^\[/ {flag=0} flag && NF>=1 {print $1}' $INVENTORY_FILE | tr '\n' ',' | sed 's/,$//')
-        export TARGET_HOST="${CI_TARGET_HOST:-$TARGET_HOSTS}"
-        
-        # Sauvegarde des variables d'environnement
-        env | grep "TARGET\|ANSIBLE" > /tmp/.env_setup
-        
-        touch /tmp/.setup_done
-      else
-        # Restauration des variables d'environnement
-        if [ -f /tmp/.env_setup ]; then
-          source /tmp/.env_setup
-        fi
-      fi
-      
-    # Affichage des informations (toujours exécuté)
-    - echo "Interrogation des machines = ${TARGET_HOST}"
-    - echo "Utilisateur = ${TARGET_USER}"
+  extends: .image_and_tags
 
-# Job de récupération des mots de passe
-retrieve_vm_passwords:
-  extends: .base_job
-  stage: retrieve_password
-  variables:
-    ACTION: "retrieve"
+  # Configuration des artéfacts
+  artifacts:
+    paths:
+      - passwords.zip
+    expire_in: 1 day
+
+  # Exécution du rôle Ansible pour la récupération
   script:
     - cd ${ANSIBLE_ROOT}
     - export TZ=Europe/Paris
@@ -112,20 +123,18 @@ retrieve_vm_passwords:
       -e "vault_root_path=${VAULT_ROOT_PATH}" 
       -e "target_host=${TARGET_HOST}" 
       -e "target_user=${TARGET_USER}"
-  artifacts:
-    paths:
-      - passwords.zip
-    expire_in: 1 day
+
   rules:
     - if: '$ACTION == "retrieve" || $ACTION == ""'
       when: manual
 
-# Job de vérification
+# Job de vérification avant suppression
 check_vm_password:
-  extends: .base_job
   stage: check_delete
-  variables:
-    ACTION: "check_delete"
+  id_tokens:
+    VAULT_ID_TOKEN:
+      aud: $CI_SERVER_URL
+  extends: .image_and_tags
   script:
     - cd ${ANSIBLE_ROOT}
     - >- 
@@ -139,12 +148,13 @@ check_vm_password:
     - if: '$ACTION == "delete"'
       when: manual
 
-# Job de suppression
+# Job de confirmation et suppression
 confirm_vm_password:
-  extends: .base_job
   stage: confirm_delete
-  variables:
-    ACTION: "delete"
+  id_tokens:
+    VAULT_ID_TOKEN:
+      aud: $CI_SERVER_URL
+  extends: .image_and_tags
   script:
     - cd ${ANSIBLE_ROOT}
     - >- 
