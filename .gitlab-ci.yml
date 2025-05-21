@@ -60,6 +60,9 @@ variables:
   CI_TARGET_USER:
     value: "osadmin"
     description: "Nom de l'utilisateur cible"
+  CI_TARGET_GROUP:
+    value: "all"
+    description: "Groupe d'inventaire à cibler (all/windows/linux/DB/preprod/etc)"
   ANSIBLE_ROOT: ${CI_PROJECT_DIR}/ansible
   VAULT_ROOT_PATH: 'prj_${CI_PROJECT_ROOT_NAMESPACE}'
 
@@ -81,7 +84,14 @@ before_script:
     - export TARGET_USER="${CI_TARGET_USER:-osadmin}"  # Utilisateur par défaut: osadmin
     
     # Extraction de la liste des hôtes depuis l'inventaire
-    - export TARGET_HOSTS=$(awk '/^\[all\]/ {flag=1; next} /^\[/ {flag=0} flag && NF>=1 {print $1}' $INVENTORY_FILE | tr '\n' ',' | sed 's/,$//')
+    - export TARGET_GROUP="${CI_TARGET_GROUP:-all}"
+    - echo "Groupe ciblé = ${TARGET_GROUP}"
+    - >-
+      export TARGET_HOSTS=$(awk -v group="$TARGET_GROUP" '
+      $0 == "["group"]" {flag=1; next}
+      /^\[/ {flag=0}
+      flag && NF>=1 {print $1}
+      ' $INVENTORY_FILE | tr '\n' ',' | sed 's/,$//')
     - export TARGET_HOST="${CI_TARGET_HOST:-$TARGET_HOSTS}"
     
     # Logs de configuration
