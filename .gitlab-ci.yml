@@ -62,7 +62,7 @@ variables:
     description: "Nom de l'utilisateur cible"
   CI_TARGET_GROUP:
     value: "all"
-    description: "Groupe d'inventaire à cibler (all/windows/linux/DB/preprod/etc)"
+    description: "Groupes d'inventaire à cibler (séparés par des virgules: windows,linux,DB)"
   ANSIBLE_ROOT: ${CI_PROJECT_DIR}/ansible
   VAULT_ROOT_PATH: 'prj_${CI_PROJECT_ROOT_NAMESPACE}'
 
@@ -83,15 +83,43 @@ before_script:
     - if [ ! -f "$INVENTORY_FILE" ]; then echo "Le fichier 00hosts n'existe pas dans le dépôt d'inventaire"; exit 1; fi
     - export TARGET_USER="${CI_TARGET_USER:-osadmin}"  # Utilisateur par défaut: osadmin
     
-    # Extraction de la liste des hôtes depuis l'inventaire
+    # Extraction de la liste des hôtes depuis l'inventaire avec gestion multi-groupes
     - export TARGET_GROUP="${CI_TARGET_GROUP:-all}"
-    - echo "Groupe ciblé = ${TARGET_GROUP}"
-    - >-
-      export TARGET_HOSTS=$(awk -v group="$TARGET_GROUP" '
-      $0 == "["group"]" {flag=1; next}
-      /^\[/ {flag=0}
-      flag && NF>=1 {print $1}
-      ' $INVENTORY_FILE | tr '\n' ',' | sed 's/,$//')
+    - echo "Groupes ciblés = ${TARGET_GROUP}"
+    - |
+      get_hosts_for_group() {
+        local group=$1
+        awk -v group="$group" '
+          $0 == "["group"]" {flag=1; next}
+          /^\[/ {flag=0}
+          flag && NF>=1 {print $1}
+        ' "$INVENTORY_FILE" | sort -u
+      }
+
+      # Initialisation de la liste des hôtes
+      hosts_list=""
+      
+      # Traitement de chaque groupe
+      IFS=',' read -ra GROUPS <<< "$TARGET_GROUP"
+      for group in "${GROUPS[@]}"; do
+        group_hosts=$(get_hosts_for_group "$(echo $group | tr -d ' ')")
+        if [ -n "$group_hosts" ]; then
+          if [ -n "$hosts_list" ]; then
+            hosts_list="$hosts_list,"
+          fi
+          hosts_list="$hosts_list$(echo "$group_hosts" | tr '\n' ',')"
+        fi
+      done
+
+      # Si aucun hôte trouvé, utiliser 'all' comme fallback
+      if [ -z "$hosts_list" ]; then
+        echo "Aucun hôte trouvé pour les groupes spécifiés. Utilisation du groupe 'all' comme fallback."
+        hosts_list=$(get_hosts_for_group "all" | tr '\n' ',')
+      fi
+
+      # Suppression de la dernière virgule et des doublons
+      export TARGET_HOSTS=$(echo "$hosts_list" | sed 's/,$//' | tr ',' '\n' | sort -u | tr '\n' ',' | sed 's/,$//')
+
     - export TARGET_HOST="${CI_TARGET_HOST:-$TARGET_HOSTS}"
     
     # Logs de configuration
