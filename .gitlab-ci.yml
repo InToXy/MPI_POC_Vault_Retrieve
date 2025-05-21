@@ -87,45 +87,44 @@ before_script:
     - export TARGET_GROUP="${CI_TARGET_GROUP:-all}"
     - echo "Groupes ciblés = ${TARGET_GROUP}"
     - |
-      # Fonction pour extraire les hôtes d'un groupe
-      function get_hosts_for_group() {
-        awk -v group="$1" '
-          $0 == "["group"]" {flag=1; next}
-          /^\[/ {flag=0}
-          flag && NF>=1 {print $1}
-        ' "$INVENTORY_FILE" | sort -u
+      # Extraction des hôtes par groupe
+      extract_hosts() {
+        local group="$1"
+        awk -v grp="$group" '$0 == "["grp"]" {p=1;next} /^\[/ {p=0} p&&NF>=1 {print $1}' "$INVENTORY_FILE"
       }
-
-      # Initialisation de la liste des hôtes
-      hosts_list=""
+      
+      # Initialisation
+      declare -a all_hosts=()
       
       # Traitement de chaque groupe
-      IFS=',' read -ra GROUPS <<< "$TARGET_GROUP"
-      for group in "${GROUPS[@]}"; do
-        current_hosts=$(get_hosts_for_group "$(echo "$group" | tr -d ' ')")
-        if [ -n "$current_hosts" ]; then
-          if [ -n "$hosts_list" ]; then
-            hosts_list="${hosts_list},"
-          fi
-          hosts_list="${hosts_list}$(echo "$current_hosts" | tr '\n' ',')"
-        fi
+      IFS=',' read -ra groups <<< "${TARGET_GROUP}"
+      for group in "${groups[@]}"; do
+        group_trimmed=$(echo "$group" | tr -d ' ')
+        while IFS= read -r host; do
+          [ -n "$host" ] && all_hosts+=("$host")
+        done < <(extract_hosts "$group_trimmed")
       done
-
-      # Fallback sur 'all' si aucun hôte trouvé
-      if [ -z "$hosts_list" ]; then
+      
+      # Si aucun hôte trouvé, fallback sur 'all'
+      if [ ${#all_hosts[@]} -eq 0 ]; then
         echo "Aucun hôte trouvé pour les groupes: ${TARGET_GROUP}"
         echo "Utilisation du groupe 'all' comme fallback"
-        hosts_list=$(get_hosts_for_group "all" | tr '\n' ',')
+        while IFS= read -r host; do
+          [ -n "$host" ] && all_hosts+=("$host")
+        done < <(extract_hosts "all")
       fi
-
-      # Nettoyage et export
-      TARGET_HOSTS=$(echo "$hosts_list" | sed 's/,$//' | tr ',' '\n' | sort -u | tr '\n' ',' | sed 's/,$//')
-      echo "Hôtes trouvés: $TARGET_HOSTS"
+      
+      # Création de la liste finale (unique et triée)
+      TARGET_HOSTS=$(printf "%s\n" "${all_hosts[@]}" | sort -u | tr '\n' ',' | sed 's/,$//')
+      
+      # Affichage des résultats
+      echo "Résultat de la recherche :"
+      echo "- Groupes demandés : ${TARGET_GROUP}"
+      echo "- Nombre d'hôtes   : $(echo "$TARGET_HOSTS" | tr ',' '\n' | wc -l)"
+      echo "- Liste des hôtes  : ${TARGET_HOSTS}"
 
     # Configuration finale
     - export TARGET_HOST="${CI_TARGET_HOST:-$TARGET_HOSTS}"
-    - >-
-      echo "Nombre d'hôtes ciblés: $(echo $TARGET_HOST | tr ',' '\n' | wc -l)"
     
     # Logs de configuration
     - echo "Interrogation des machines = ${TARGET_HOST}"
