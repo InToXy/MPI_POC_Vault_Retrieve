@@ -106,18 +106,15 @@ before_script:
       done
       
       if [ ${#all_hosts[@]} -eq 0 ]; then
-        echo "[ATTENTION] Aucun hôte trouvé pour les groupes: $TARGET_GROUP";
-        echo "[INFO] Utilisation du groupe 'all' comme fallback";
-        while IFS= read -r host; do
-          [ -n "$host" ] && all_hosts+=("$host")
-        done < <(extract_hosts "all")
+        echo "[ERREUR] Aucun hôte trouvé pour les groupes: $TARGET_GROUP"
+        exit 1
       fi
       
       TARGET_HOSTS=$(printf "%s\n" "${all_hosts[@]}" | sort -u | tr '\n' ',' | sed 's/,$//')
-      echo "RÉSUMÉ DE LA RECHERCHE";
-      echo "----------------------";
-      echo "- Groupes demandés : $TARGET_GROUP";
-      echo "- Nombre d'hôtes   : $(echo "$TARGET_HOSTS" | tr ',' '\n' | wc -l)";
+      echo "RÉSUMÉ DE LA RECHERCHE"
+      echo "----------------------"
+      echo "- Groupes demandés : $TARGET_GROUP"
+      echo "- Nombre d'hôtes   : $(echo "$TARGET_HOSTS" | tr ',' '\n' | wc -l)"
       echo "- Liste des hôtes  : $TARGET_HOSTS"
 
     # Configuration finale
