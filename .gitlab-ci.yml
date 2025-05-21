@@ -88,37 +88,31 @@ before_script:
     - echo "Groupes ciblés = ${TARGET_GROUP}"
     - >
       INVENTORY_FILE="00hosts";
-      
-      # Fonction d'extraction des hôtes
       extract_hosts() {
         awk -v grp="$1" '
           $0 == "["grp"]" {p=1; next}
           /^\[/ {p=0}
           p && NF>=1 {print $1}
         ' "$INVENTORY_FILE"
-      };
+      }
       
-      # Initialisation du tableau
       declare -a all_hosts=();
       
-      # Traitement des groupes
       IFS=',' read -ra groups <<< "$TARGET_GROUP";
       for group in "${groups[@]}"; do
         while IFS= read -r host; do
           [ -n "$host" ] && all_hosts+=("$host")
         done < <(extract_hosts "$(echo "$group" | tr -d ' ')")
-      done;
+      done
       
-      # Fallback sur 'all' si nécessaire
       if [ ${#all_hosts[@]} -eq 0 ]; then
         echo "[ATTENTION] Aucun hôte trouvé pour les groupes: $TARGET_GROUP";
         echo "[INFO] Utilisation du groupe 'all' comme fallback";
         while IFS= read -r host; do
           [ -n "$host" ] && all_hosts+=("$host")
         done < <(extract_hosts "all")
-      fi;
+      fi
       
-      # Export et affichage des résultats
       TARGET_HOSTS=$(printf "%s\n" "${all_hosts[@]}" | sort -u | tr '\n' ',' | sed 's/,$//')
       echo "RÉSUMÉ DE LA RECHERCHE";
       echo "----------------------";
