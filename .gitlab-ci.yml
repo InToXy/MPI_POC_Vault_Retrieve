@@ -87,9 +87,9 @@ before_script:
     - export TARGET_GROUP="${CI_TARGET_GROUP:-all}"
     - echo "Groupes ciblés = ${TARGET_GROUP}"
     - |
-      get_hosts_for_group() {
-        local group=$1
-        awk -v group="$group" '
+      # Fonction pour extraire les hôtes d'un groupe
+      function get_hosts_for_group() {
+        awk -v group="$1" '
           $0 == "["group"]" {flag=1; next}
           /^\[/ {flag=0}
           flag && NF>=1 {print $1}
@@ -102,25 +102,30 @@ before_script:
       # Traitement de chaque groupe
       IFS=',' read -ra GROUPS <<< "$TARGET_GROUP"
       for group in "${GROUPS[@]}"; do
-        group_hosts=$(get_hosts_for_group "$(echo $group | tr -d ' ')")
-        if [ -n "$group_hosts" ]; then
+        current_hosts=$(get_hosts_for_group "$(echo "$group" | tr -d ' ')")
+        if [ -n "$current_hosts" ]; then
           if [ -n "$hosts_list" ]; then
-            hosts_list="$hosts_list,"
+            hosts_list="${hosts_list},"
           fi
-          hosts_list="$hosts_list$(echo "$group_hosts" | tr '\n' ',')"
+          hosts_list="${hosts_list}$(echo "$current_hosts" | tr '\n' ',')"
         fi
       done
 
-      # Si aucun hôte trouvé, utiliser 'all' comme fallback
+      # Fallback sur 'all' si aucun hôte trouvé
       if [ -z "$hosts_list" ]; then
-        echo "Aucun hôte trouvé pour les groupes spécifiés. Utilisation du groupe 'all' comme fallback."
+        echo "Aucun hôte trouvé pour les groupes: ${TARGET_GROUP}"
+        echo "Utilisation du groupe 'all' comme fallback"
         hosts_list=$(get_hosts_for_group "all" | tr '\n' ',')
       fi
 
-      # Suppression de la dernière virgule et des doublons
-      export TARGET_HOSTS=$(echo "$hosts_list" | sed 's/,$//' | tr ',' '\n' | sort -u | tr '\n' ',' | sed 's/,$//')
+      # Nettoyage et export
+      TARGET_HOSTS=$(echo "$hosts_list" | sed 's/,$//' | tr ',' '\n' | sort -u | tr '\n' ',' | sed 's/,$//')
+      echo "Hôtes trouvés: $TARGET_HOSTS"
 
+    # Configuration finale
     - export TARGET_HOST="${CI_TARGET_HOST:-$TARGET_HOSTS}"
+    - >-
+      echo "Nombre d'hôtes ciblés: $(echo $TARGET_HOST | tr ',' '\n' | wc -l)"
     
     # Logs de configuration
     - echo "Interrogation des machines = ${TARGET_HOST}"
