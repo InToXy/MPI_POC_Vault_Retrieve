@@ -17,52 +17,49 @@
 # Initialisation des variables de suivi
 - name: Initialize variables
   set_fact:
-    vault_root_path: "{{ vault_root_path }}"  # Chemin racine dans Vault
-    success_hosts: []  # Liste des hôtes traités avec succès
-    failed_hosts: []  # Liste des hôtes en échec
-    host_passwords: {}  # Stockage temporaire des mots de passe
-    hosts_list: "{{ target_host.split(',') }}"  # Conversion de la liste d'hôtes en tableau
+    vault_root_path: "{{ vault_root_path }}"
+    success_combinations: []  # Liste des combinaisons hôte/utilisateur réussies
+    failed_combinations: []   # Liste des combinaisons hôte/utilisateur en échec
+    host_user_passwords: {}   # Stockage temporaire des mots de passe par hôte/utilisateur
+    hosts_list: "{{ target_host.split(',') }}"
+    users_list: "{{ target_user.split(',') }}"
 
 ############################################################################
 # 2. Récupération des mots de passe
 ############################################################################
 
-# Boucle sur chaque hôte pour récupérer son mot de passe
-- name: Retrieve password for each host
+# Boucle sur chaque combinaison hôte/utilisateur
+- name: Retrieve password for each host/user combination
   include_tasks: retrieve_password_for_host.yml
-  loop: "{{ hosts_list }}"
+  loop: "{{ hosts_list | product(users_list) | list }}"
   loop_control:
-    loop_var: current_host
-  vars:
-    current_target_user: "{{ target_user }}"
-    current_tenant_id: "{{ tenant_id }}"
-    current_vault_root: "{{ vault_root_path }}"
+    loop_var: current_combination
 
 ############################################################################
 # 3. Affichage des résultats
 ############################################################################
 
-# Confirmation des succès sans afficher les mots de passe
+# Affichage des résultats par combinaison
 - name: Confirm successful retrievals
   debug:
-    msg: "Mot de passe récupéré avec succès pour {{ target_user }} sur {{ item }}"
-  loop: "{{ success_hosts }}"
+    msg: "Mot de passe récupéré avec succès pour {{ item.1 }} sur {{ item.0 }}"
+  loop: "{{ success_combinations }}"
 
 # Liste des échecs
-- name: List failed hosts
+- name: List failed combinations
   debug:
-    msg: "Échec de récupération du mot de passe pour {{ target_user }} sur {{ item }}"
-  when: failed_hosts | length > 0
-  loop: "{{ failed_hosts }}"
+    msg: "Échec de récupération du mot de passe pour {{ item.1 }} sur {{ item.0 }}"
+  when: failed_combinations | length > 0
+  loop: "{{ failed_combinations }}"
 
-# Résumé global des opérations
+# Résumé global
 - name: Summary of password retrieval
   debug:
     msg: >-
       Résumé: 
-      Total des hôtes: {{ hosts_list | length }}, 
-      Récupérations réussies: {{ success_hosts | length }}, Échecs: {{ hosts_list | difference(success_hosts) | length }}{% if hosts_list | difference(success_hosts) %} Des échecs ont été rencontrés.
-      {% else %}Tous les mots de passe ont été récupérés avec succès.{% endif %}
+      Total des combinaisons: {{ hosts_list | length * users_list | length }}, 
+      Récupérations réussies: {{ success_combinations | length }}, 
+      Échecs: {{ failed_combinations | length }}
 
 ############################################################################
 # 4. Export sécurisé des mots de passe
@@ -71,10 +68,14 @@
 # Création du fichier CSV avec formatage strict
 - name: Create password file
   copy:
-    content: "hostname,username,password\n{% for host in success_hosts %}{{ host }},{{ target_user }},{{ host_passwords[host].password | default(host_passwords[host]) }}\n{% endfor %}"
+    content: |
+      hostname,username,password
+      {% for combo in success_combinations %}
+      {{ combo[0] }},{{ combo[1] }},{{ host_user_passwords[combo[0] ~ '_' ~ combo[1]] }}
+      {% endfor %}
     dest: "/tmp/passwords_{{ timestamp }}.csv"
     mode: '0600'
-  when: success_hosts | length > 0
+  when: success_combinations | length > 0
   register: password_file
 
 ############################################################################
@@ -106,14 +107,14 @@
         path: "{{ password_file.dest }}"
         state: absent
       when: password_file is defined and password_file.dest is defined and zip_creation is defined and zip_creation is success
-  when: success_hosts | length > 0
+  when: success_combinations | length > 0
 
 # Affichage d'un avertissement si aucun mot de passe n'a été récupéré
 - name: Show warning if no passwords were retrieved
   debug:
     msg: |
-      Information : Aucun mot de passe n'a été récupéré. Hôtes concernés : {{ failed_hosts | join(', ') }} | Note : Ceci n'est pas une erreur, il est possible que les secrets n'existent pas pour ces hôtes.
-  when: success_hosts | length == 0
+      Information : Aucun mot de passe n'a été récupéré. Hôtes concernés : {{ failed_combinations | join(', ') }} | Note : Ceci n'est pas une erreur, il est possible que les secrets n'existent pas pour ces hôtes.
+  when: success_combinations | length == 0
 
 ############################################################################
 # 6. Déplacement vers les artéfacts
@@ -163,4 +164,4 @@
 
 - name: Setup ZIP password in Vault
   include_tasks: setup_zip_password.yml
-  when: success_hosts | length > 0
+  when: success_combinations | length > 0
