@@ -88,37 +88,30 @@ before_script:
     - echo "Groupes ciblés = ${TARGET_GROUP}"
     - >
       INVENTORY_FILE="00hosts";
-      extract_hosts() {
-        awk -v grp="$1" '
-          $0 == "["grp"]" {p=1; next}
-          /^\[/ {p=0}
-          p && NF>=1 {print $1}
-        ' "$INVENTORY_FILE"
-      }
-      
-      declare -a all_hosts=();
-      
-      IFS=',' read -ra groups <<< "$TARGET_GROUP";
-      for group in "${groups[@]}"; do
-        while IFS= read -r host; do
-          [ -n "$host" ] && all_hosts+=("$host")
-        done < <(extract_hosts "$(echo "$group" | tr -d ' ')")
-      done
-      
-      if [ ${#all_hosts[@]} -eq 0 ]; then
-        echo "[ERREUR] Aucun hôte trouvé pour les groupes: $TARGET_GROUP"
-        exit 1
-      fi
-      
-      TARGET_HOSTS=$(printf "%s\n" "${all_hosts[@]}" | sort -u | tr '\n' ',' | sed 's/,$//')
-      echo "RÉSUMÉ DE LA RECHERCHE"
-      echo "----------------------"
-      echo "- Groupes demandés : $TARGET_GROUP"
-      echo "- Nombre d'hôtes   : $(echo "$TARGET_HOSTS" | tr ',' '\n' | wc -l)"
-      echo "- Liste des hôtes  : $TARGET_HOSTS"
+      group_list=$(echo "$TARGET_GROUP" | tr ',' ' ');
+      hosts_list="";
+      for g in $group_list; do
+        group_hosts=$(awk -v grp="$g" '
+          $0 == "["grp"]" {flag=1; next}
+          /^\[/ {flag=0}
+          flag && NF>=1 {print $1}
+        ' "$INVENTORY_FILE");
+        if [ -n "$group_hosts" ]; then
+          hosts_list="$hosts_list $group_hosts";
+        fi;
+      done;
+      hosts_list=$(echo "$hosts_list" | tr ' ' '\n' | sort -u | grep -v '^$');
+      if [ -z "$hosts_list" ]; then
+        echo "[ERREUR] Aucun hôte trouvé pour les groupes: $TARGET_GROUP";
+        exit 1;
+      fi;
+      TARGET_HOSTS=$(echo "$hosts_list" | tr '\n' ',' | sed 's/,$//')
 
-    # Configuration finale
-    - export TARGET_HOST="${CI_TARGET_HOST:-$TARGET_HOSTS}"
+    - echo "RÉSUMÉ DE LA RECHERCHE"
+    - echo "----------------------"
+    - 'echo "- Groupes demandés : $TARGET_GROUP"'
+    - 'echo "- Liste des hôtes  : $TARGET_HOSTS"'
+    - 'export TARGET_HOST="${CI_TARGET_HOST:-$TARGET_HOSTS}"'
     - echo "Interrogation des machines = ${TARGET_HOST}"
     - echo "Utilisateur = ${TARGET_USER}"
 
