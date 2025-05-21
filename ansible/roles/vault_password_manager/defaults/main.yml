@@ -5,4 +5,3 @@ tenant_id: ""
 vault_root_path: ""
 zip_password: ""
 timestamp: ""
-confirm_delete: false

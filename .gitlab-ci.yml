@@ -53,16 +53,12 @@
 variables:
   ACTION:
     value: "retrieve"
-    description: "Action à exécuter (retrieve/delete)"
   CI_TARGET_HOST:
     value: ""
-    description: "Nom de la machine cible"
   CI_TARGET_USER:
     value: "osadmin"
-    description: "Nom de l'utilisateur cible"
   CI_TARGET_GROUP:
     value: "all"
-    description: "Groupes d'inventaire à cibler (séparés par des virgules: windows,linux,DB)"
   ANSIBLE_ROOT: ${CI_PROJECT_DIR}/ansible
   VAULT_ROOT_PATH: 'prj_${CI_PROJECT_ROOT_NAMESPACE}'
 
@@ -108,7 +104,6 @@ before_script:
       TARGET_HOSTS=$(echo "$hosts_list" | tr '\n' ',' | sed 's/,$//')
 
     - echo "RÉSUMÉ DE LA RECHERCHE"
-    - echo "----------------------"
     - 'echo "- Groupes demandés : $TARGET_GROUP"'
     - 'echo "- Liste des hôtes  : $TARGET_HOSTS"'
     - 'export TARGET_HOST="${CI_TARGET_HOST:-$TARGET_HOSTS}"'
