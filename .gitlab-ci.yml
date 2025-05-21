@@ -54,7 +54,7 @@ variables:
   ACTION:
     value: "retrieve"
   CI_TARGET_HOST:
-    value: ""
+    value: "" # Liste des hôtes cibles, vide par défaut
   CI_TARGET_USER:
     value: "osadmin"
   CI_TARGET_GROUP:
