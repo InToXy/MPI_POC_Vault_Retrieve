@@ -1,158 +1,229 @@
-# Système de Récupération et suppression des Mots de Passe Vault  - Documentation Détaillée
+# Documentation Détaillée - Système de Gestion des Mots de Passe Vault
 
 ## Vue d'ensemble
 
-Système sécurisé de récupération et suppression des mots de passe de VM stockés dans HashiCorp Vault via les pipelines GitLab CI/CD. Cette solution permet une gestion centralisée et sécurisée des accès aux identifiants système.
+Système sécurisé de récupération et suppression des mots de passe de VM stockés dans HashiCorp Vault, utilisant des pipelines GitLab CI/CD et des rôles Ansible modulaires.
 
-### Fonctionnalités Clés
+### Architecture Technique
 
-- **Récupération sécurisée des identifiants**
-  - Authentification forte via Vault JWT
-  - Gestion fine des permissions
-  - Traçabilité complète des accès
+1. **Composants Principaux**
+   - HashiCorp Vault : 
+     * Stockage sécurisé des secrets
+     * Gestion fine des accès par JWT
+     * Version supportée : ≥ 1.12.0
+     * Authentification par token et JWT
+   - GitLab CI/CD : 
+     * Orchestration des pipelines
+     * Gestion des artifacts
+     * Stages de validation
+     * Variables d'environnement sécurisées
+   - Ansible : 
+     * Automatisation et rôles modulaires
+     * Collection community.hashi_vault
+     * Gestion idempotente des opérations
+     * Templates Jinja2 pour les rapports
+   - OpenSSL : 
+     * Génération cryptographique des mots de passe ZIP
+     * Algorithmes : AES-256-CBC
+     * Longueur clés : 256 bits
+     * Format de sortie : Base64
 
-- **Gestion automatisée des mots de passe**
-  - Génération cryptographique via OpenSSL
-  - Format normalisé pour tous les exports
-  - Rotation automatique des clés temporaires
+2. **Structure des Rôles**
+   ```
+   vault_password_manager/
+   ├── tasks/
+   │   ├── main.yml                    # Point d'entrée, gestion des actions
+   │   ├── main_vault_retrieve.yml     # Orchestration récupération
+   │   ├── main_vault_delete.yml       # Orchestration suppression
+   │   ├── main_vault_check_delete.yml # Vérification pré-suppression
+   │   ├── retrieve_password_for_host.yml  # Récupération par hôte
+   │   ├── delete_password_for_host.yml    # Suppression par hôte
+   │   ├── check_users_for_host.yml        # Vérification par hôte
+   │   └── setup_zip_password.yml          # Gestion ZIP et mots de passe
+   └── defaults/
+       └── main.yml                    # Variables par défaut du rôle
+   ```
 
-- **Intégration GitLab CI/CD**
-  - Interface utilisateur simplifiée
-  - Gestion des droits via GitLab
-  - Traçabilité des actions via les pipelines
+### Fonctionnalités Détaillées
 
-- **Sécurité renforcée**
-  - Chiffrement des données sensibles
-  - Nettoyage automatique des fichiers temporaires
-
-### Sécurisation des Exports
-
-1. **Génération du mot de passe ZIP**
-   - Utilisation d'OpenSSL pour une génération cryptographique sûre
-   - Base64 encoding pour la compatibilité
-   - Longueur fixe de 32 caractères
-   - Horodatage au format européen (fuseau horaire Paris)
-
-2. **Stockage et Gestion**
-   - Architecture hiérarchique dans Vault
-   - Chemins standardisés et documentés
-   - Expiration automatique des données temporaires
-   - Format de nommage unifié : `password_DD-MM-YYYY_HHhMM`
-
-### Actions Détaillées
-
-1. **Récupération des Mots de Passe** (`ACTION=retrieve`)
-   - Action par défaut pour plus de sécurité
-   - Processus en plusieurs étapes :
-     1. Authentification et validation des droits
-     2. Génération du mot de passe ZIP
-     3. Stockage sécurisé dans Vault
+1. **Récupération des Mots de Passe**
+   - Processus automatisé en plusieurs étapes :
+     1. Authentification Vault (JWT)
+     2. Vérification des droits d'accès
+     3. Génération mot de passe ZIP (OpenSSL)
      4. Récupération des secrets
-     5. Export au format CSV
-     6. Chiffrement ZIP
-     7. Nettoyage automatique
+     5. Export CSV sécurisé
+     6. Création ZIP chiffré
+     7. Stockage mot de passe ZIP dans Vault
+     8. Nettoyage des fichiers temporaires
 
-2. **Suppression des Secrets** (`ACTION=delete`)
-   - Processus sécurisé en deux phases :
-     1. Phase de Validation
-        - Affichage des éléments à supprimer
-        - Vérification des droits
-        - Confirmation requise
-     2. Phase d'Exécution
-        - Suppression des secrets
-        - Rapport détaillé
+2. **Suppression des Secrets**
+   - Processus sécurisé en deux stages :
+     * Stage 1 : Vérification
+       1. Scan des secrets existants
+       2. Génération rapport détaillé
+       3. Liste des impacts potentiels
+     * Stage 2 : Suppression
+       1. Confirmation manuelle requise
+       2. Suppression sécurisée
+       3. Rapport final détaillé
 
-## Configuration Détaillée
+### Configuration Détaillée
 
-### 1. Variables GitLab CI/CD Obligatoires
+1. **Variables GitLab CI/CD**
 
-| Variable | Description | Exemple | 
-|----------|-------------|---------|
-| `CAV_ID_TENANT` | Identifiant unique du tenant dans Vault | `cav01ev01ocb0006023` | 
+   **Obligatoires :**
+   | Variable | Description | Exemple |
+   |----------|-------------|---------|
+   | `CAV_ID_TENANT` | ID du tenant | `cav01ev01ocb0006023` |
 
-### 2. Variables Optionnelles et Comportement
+   **Optionnelles :**
+   | Variable | Description | Défaut |
+   |----------|-------------|---------|
+   | `CI_TARGET_USER` | Utilisateurs | `osadmin` |
+   | `CI_TARGET_HOST` | Hôtes cibles | `all` |
+   | `CI_TARGET_GROUP` | Groupes | `all` |
+   | `ACTION` | Opération | `retrieve` |
 
-| Variable | Description | Défaut | Format Accepté |
-|----------|-------------|---------|---------------|
-| `CI_TARGET_USER` | Compte utilisateur cible | `osadmin` | `[a-z_][a-z0-9_-]*[$]?` |
-| `CI_TARGET_HOST` | Hôte(s) cible(s) | Tous les hôtes | `host1,host2,host3` |
-| `ACTION` | Type d'opération | `retrieve` | `retrieve`/`delete` |
-| `CONFIRM_DELETE` | Confirmation de suppression | `false` | `true`/`false` |
-
-## Guide d'Utilisation Détaillé
-
-### Exécution du Pipeline
-
-1. **Accès et Configuration**
-   - Navigation : GitLab > Projet > Build > Pipelines 
-   - Cliquer sur "New Pipeline"
-   - Section "Variables" :
-     - Ajouter les variables requises
-     - Respecter les formats spécifiés
-
-2. **Configuration des Variables**
-   - Valeurs possibles pour `ACTION` :
-     - `retrieve` : Mode récupération (défaut)
-     - `delete` : Mode suppression
-   - Format des hôtes multiples :
-     ```
-     host1,host2,host3
-     ```
-   - Validation automatique des formats
-
-3. **Workflow Détaillé**
-
-   **Pour la Récupération :**
-   1. Lancement du pipeline `retrieve_vm_passwords`
-   2. Suivi de l'exécution dans l'interface GitLab
-   3. Téléchargement du ZIP depuis "Job Artifacts"
-   4. Récupération du mot de passe dans Vault :
-      - Chemin : `${VAULT_ROOT_PATH}/CAV/${CAV_ID_TENANT}/...`
-      - Format : `password_DD-MM-YYYY_HHhMM`
-
-   **Pour la Suppression :**
-   1. Premier lancement avec `CONFIRM_DELETE=false`
-   2. Vérification des éléments listés
-   3. Second lancement avec `CONFIRM_DELETE=true`
-   4. Validation du rapport de suppression
-
-### Format des Fichiers de Sortie
-
-**Structure CSV standardisée :**
-```csv
-hostname,username,password
-server1.domain.com,osadmin,PasswordHash1
-server2.domain.com,osadmin,PasswordHash2
+2. **Structure Vault**
+```
+project/
+├── ansible/
+│   ├── roles/
+│   │   └── vault_password_manager/      
+│   │       ├── tasks/
+│   │       │   ├── main.yml           
+│   │       │   ├── main_vault_retrieve.yml
+│   │       │   ├── main_vault_delete.yml
+│   │       │   ├── main_vault_check_delete.yml
+│   │       │   ├── retrieve_password_for_host
+│   │       │   ├── delete_password_for_host.yml
+│   │       │   ├── check_users_for_host.yml
+|   |       |   └── setup_zip_password.yml
+│   │       └── defaults/
+│   │           └── main.yml           
+│   └── vault_password_manager.yml     
+├── .gitlab-ci.yml                     
+└── docs/                             
 ```
 
-**Caractéristiques :**
-- Encodage UTF-8
-- Séparateur virgule
-- Pas d'échappement des valeurs
-- Une ligne par identifiant
+### Guide d'Utilisation Détaillé
 
-## Structure des Chemins Vault
+1. **Récupération des Mots de Passe**
+   ```bash
+   # Via interface GitLab CI/CD
+   1. Accéder au pipeline
+   2. Sélectionner ACTION=retrieve
+   3. Spécifier les cibles (hôtes/groupes/utilisateurs)
+   4. Lancer le pipeline
+   5. Récupérer l'artifact ZIP dans les résultats du pipeline
+   6. Récupérer le mot de passe ZIP dans Vault
+   ```
 
-**Hiérarchie complète :**
-```
-${VAULT_ROOT_PATH}/
-└── CAV/
-    └── ${CAV_ID_TENANT}/
-        └── VMs/
-            └── ${VM_NAME}/
-                └── users_system/
-                    └── ${USERNAME}
-```
+2. **Suppression des Secrets (Processus en 2 étapes)**
+   ```bash
+   # Étape 1 : Vérification
+   1. Accéder au pipeline
+   2. Sélectionner ACTION=delete
+   3. Spécifier les cibles (hôtes/groupes/utilisateurs)
+   4. Lancer le pipeline
+   5. Examiner le rapport de vérification automatique qui liste :
+      - Les secrets trouvés par hôte
+      - Les utilisateurs concernés
+      - Le nombre total de secrets à supprimer
 
-## Sécurité et Audit
+   # Étape 2 : Confirmation
+   6. Le pipeline s'arrête automatiquement à l'étape de confirmation
+   7. Examiner une dernière fois le rapport
+   8. Cliquer sur le bouton "Play" de l'étape de suppression pour confirmer
+   9. Consulter le rapport final de suppression :
+      - Nombre de suppressions réussies
+      - Nombre de secrets non trouvés
+      - Liste des éventuelles erreurs
+   ```
 
-### Protection des Données
-- Chiffrement AES-256 pour les ZIP
-- Stockage des mots de passe dans Vault uniquement
-- Permissions restrictives sur les fichiers (0600)
-- Nettoyage automatique des données temporaires
+### Sécurité et Conformité
 
-### Conformité
-- Gestion sécurisée des secrets
-- Protocole de suppression sécurisé
-- Documentation complète des processus
+1. **Protection des Données**
+   - Authentification JWT avec Vault
+   - Chiffrement AES-256 des ZIP
+   - Permissions restrictives (0600)
+   - Nettoyage automatique
+   - Audit complet des accès
+
+2. **Bonnes Pratiques**
+   - Principe du moindre privilège
+   - Isolation des tâches
+   - Validation multi-niveaux
+   - Traçabilité complète
+   - Documentation exhaustive
+
+### Rapports et Logs
+
+1. **Format des Exports**
+   ```csv
+   hostname,username,password
+   host1,user1,xxxxx
+   host2,user2,xxxxx
+   ```
+
+2. **Rapports de Suppression**
+   - Nombre de succès/échecs
+   - Liste détaillée par hôte
+   - Horodatage des opérations
+   - Utilisateurs impactés
+
+### Maintenance et Support
+
+1. **Dépendances**
+   - HashiCorp Vault
+   - GitLab Enterprise/Community
+   - Ansible Core ≥ 2.12
+   - Python ≥ 3.8
+   - OpenSSL ≥ 1.1.1
+
+2. **Résolution des Problèmes**
+   - Logs détaillés dans GitLab
+   - Traçage des opérations Vault
+   - Messages d'erreur explicites
+   - Documentation des cas courants
+
+### Processus Techniques Détaillés
+
+1. **Génération des Mots de Passe ZIP**
+   ```bash
+   # Commande OpenSSL utilisée
+   openssl rand -base64 32 | cut -c1-20
+   ```
+
+2. **Format du Fichier CSV**
+   ```csv
+   hostname,username,password
+   host1.domain.com,user1,xxxxx
+   # Séparateur: virgule (,)
+   # Encodage: UTF-8
+   # BOM: Non
+   ```
+
+3. **Structure des Chemins Vault**
+   ```
+   ${VAULT_ROOT_PATH}/
+   ├── CAV/
+   │   └── ${CAV_ID_TENANT}/
+   │       ├── VMs/
+   │       │   └── ${VM_NAME}/
+   │       │       └── users_system/
+   │       │           └── ${USERNAME}
+   │       └── Vault_Password_Retrieval_System/
+   │           └── password_${TIMESTAMP}
+   ```
+
+4. **Mécanismes de Sécurité**
+   - Permissions fichiers :
+     * CSV temporaire : 0600
+     * ZIP : 0644
+     * Clés SSH : 0400
+   - Nettoyage :
+     * Suppression immédiate post-export
+     * Force avec `shred -u`
+     * Vérification d'existence
