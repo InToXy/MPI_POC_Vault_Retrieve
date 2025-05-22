@@ -4,36 +4,49 @@
 # Objectif : Ce playbook permet de récupérer de manière sécurisée les mots de passe
 # stockés dans HashiCorp Vault pour une liste d'hôtes donnée.
 #
-# Utilisation : 
-# - Exécution locale uniquement
-# - Nécessite des droits d'accès à Vault
-# - Produit un fichier ZIP chiffré contenant les mots de passe
+# Variables requises :
+#   - vault_root_path : Chemin racine dans Vault
+#   - target_host : Liste des hôtes cibles (séparés par des virgules)
+#   - target_user : Liste des utilisateurs cibles (séparés par des virgules)
+#   - timestamp : Horodatage pour les noms de fichiers
+#   - zip_password : Mot de passe pour le fichier ZIP
+#
+# Structure du traitement :
+#   1. Initialisation des variables
+#   2. Récupération des mots de passe
+#   3. Affichage des résultats
+#   4. Export sécurisé
+#   5. Création du ZIP chiffré
+#   6. Déplacement vers les artéfacts
+#   7. Nettoyage
+#   8. Stockage du mot de passe ZIP
 ################################################################################
 
 ############################################################################
 # 1. Initialisation
 ############################################################################
 
-# Initialisation des variables de suivi
+# Initialisation des variables de suivi pour le processus de récupération
 - name: Initialize variables
   set_fact:
     vault_root_path: "{{ vault_root_path }}"
     success_combinations: []  # Liste des combinaisons hôte/utilisateur réussies
     failed_combinations: []   # Liste des combinaisons hôte/utilisateur en échec
     host_user_passwords: {}   # Stockage temporaire des mots de passe par hôte/utilisateur
-    hosts_list: "{{ target_host.split(',') }}"
-    users_list: "{{ target_user.split(',') }}"
+    hosts_list: "{{ target_host.split(',') }}"    # Conversion en liste des hôtes
+    users_list: "{{ target_user.split(',') }}"    # Conversion en liste des utilisateurs
 
 ############################################################################
 # 2. Récupération des mots de passe
 ############################################################################
 
-# Boucle sur chaque combinaison hôte/utilisateur
+# Boucle sur chaque combinaison possible hôte/utilisateur
+# Utilise le produit cartésien pour tester toutes les combinaisons
 - name: Retrieve password for each host/user combination
   include_tasks: retrieve_password_for_host.yml
-  loop: "{{ hosts_list | product(users_list) | list }}"
+  loop: "{{ hosts_list | product(users_list) | list }}"  # Génère toutes les combinaisons
   loop_control:
-    loop_var: current_combination
+    loop_var: current_combination  # Format: [hostname, username]
 
 ############################################################################
 # 3. Affichage des résultats
