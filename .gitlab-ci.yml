@@ -78,6 +78,7 @@ before_script:
 
     # Récupération de l'inventaire dynamique
     - git clone ${CUSTOMER_INVENTORY_PROJECT} environment
+    - cd environment 
 
     # Configuration des cibles
     - INVENTORY_FILE="${CI_PROJECT_DIR}/environment/00hosts"
