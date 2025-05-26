@@ -17,10 +17,20 @@
   set_fact:
     log_entry: |
       {{ current_timestamp }} | {{ action | upper }} | Pipeline #{{ lookup('env', 'CI_PIPELINE_ID') }}
+      {% if action == 'retrieve' %}
       Hôtes avec accès trouvés:
       {% for host in success_combinations %}
       - {{ host[0] }} (utilisateur: {{ host[1] }})
       {% endfor %}
+      {% else %}
+      Hôtes ciblés: {{ target_host }}
+      Utilisateur à supprimer: {{ target_user }}
+      {% if success_count is defined %}
+      Résumé:
+        - Secrets supprimés: {{ success_count }}
+        - Non trouvés: {{ not_found_count }}
+      {% endif %}
+      {% endif %}
       Tenant: {{ tenant_id }}
       Status: {{ operation_status }}
       ----------------------------------------
