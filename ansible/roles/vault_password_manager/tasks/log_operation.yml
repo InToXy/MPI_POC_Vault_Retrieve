@@ -1,10 +1,6 @@
 ---
 ################################################################################
 # Module de journalisation des opérations
-#
-# Description:
-#   - Ajoute une nouvelle entrée au fichier de logs existant
-#   - Utilise le cache GitLab pour la persistance
 ################################################################################
 
 - name: Create logs directory
@@ -31,14 +27,11 @@
     state: touch
     mode: '0644'
 
-- name: Read existing logs
-  slurp:
-    src: "{{ lookup('env', 'CI_PROJECT_DIR') }}/logs/operations.log"
-  register: existing_logs
-  ignore_errors: true
-
-- name: Update log file
-  copy:
-    content: "{{ log_entry }}{% if existing_logs.content | default('') | b64decode != '' %}\n{{ existing_logs.content | b64decode }}{% endif %}"
-    dest: "{{ lookup('env', 'CI_PROJECT_DIR') }}/logs/operations.log"
+- name: Add new log entry
+  blockinfile:
+    path: "{{ lookup('env', 'CI_PROJECT_DIR') }}/logs/operations.log"
+    block: "{{ log_entry }}"
+    insertbefore: BOF
+    create: yes
+    marker: "# {mark} PIPELINE {{ lookup('env', 'CI_PIPELINE_ID') }}"
     mode: '0644'

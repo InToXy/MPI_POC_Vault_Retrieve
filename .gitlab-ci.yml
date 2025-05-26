@@ -122,11 +122,13 @@ stages:
   - check_delete
   - confirm_delete
 
-# Définition d'un cache pour les logs persistants
+# Configuration du cache pour les logs
 cache:
+  key: "pipeline-logs"
   paths:
-    - logs/operations.log
-  key: "${CI_PROJECT_PATH_SLUG}-logs"
+    - logs/
+  when: always
+  policy: pull-push
 
 # Job de récupération des mots de passe
 retrieve_vm_passwords:
@@ -137,7 +139,12 @@ retrieve_vm_passwords:
   extends: .image_and_tags
 
   cache:
-    policy: pull-push  # Permet de lire et écrire dans le cache
+    key: "pipeline-logs"
+    paths:
+      - logs/
+    policy: pull-push
+    when: always
+
   artifacts:
     paths:
       - passwords.zip
@@ -172,7 +179,11 @@ check_vm_password:
       aud: $CI_SERVER_URL
   extends: .image_and_tags
   cache:
+    key: "pipeline-logs"
+    paths:
+      - logs/
     policy: pull-push
+    when: always
   script:
     - cd ${ANSIBLE_ROOT}
     - >- 
@@ -194,7 +205,11 @@ confirm_vm_password:
       aud: $CI_SERVER_URL
   extends: .image_and_tags
   cache:
+    key: "pipeline-logs"
+    paths:
+      - logs/
     policy: pull-push
+    when: always
   artifacts:
     paths:
       - logs/operations.log
