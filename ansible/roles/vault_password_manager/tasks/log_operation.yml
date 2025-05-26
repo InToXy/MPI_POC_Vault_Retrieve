@@ -17,7 +17,7 @@
 - name: Generate log entry content
   set_fact:
     log_entry: |
-      {{ ansible_date_time.iso8601 }} | {{ action | upper }}
+      {{ timestamp }} | {{ action | upper }}
       Hôtes: {{ target_host }}
       Utilisateurs: {{ target_user }}
       Tenant: {{ tenant_id }}
