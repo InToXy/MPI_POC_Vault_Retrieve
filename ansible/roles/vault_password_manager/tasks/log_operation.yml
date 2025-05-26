@@ -17,8 +17,10 @@
   set_fact:
     log_entry: |
       {{ timestamp }} | {{ action | upper }} | Pipeline #{{ lookup('env', 'CI_PIPELINE_ID') }}
-      Hôtes: {{ target_host }}
-      Utilisateurs: {{ target_user }}
+      Hôtes avec accès trouvés:
+      {% for host in success_combinations %}
+      - {{ host[0] }} (utilisateur: {{ host[1] }})
+      {% endfor %}
       Tenant: {{ tenant_id }}
       Status: {{ operation_status }}
       ----------------------------------------
