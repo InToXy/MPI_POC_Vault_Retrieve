@@ -50,3 +50,10 @@
       Suppressions réussies : {{ success_count }} |
       Secrets non trouvés : {{ not_found_count }} |
       Échecs de suppression : {{ failed_count }}
+
+# Étape 5: Journalisation
+- name: Log operation
+  include_tasks: log_operation.yml
+  vars:
+    action: "delete"
+    operation_status: "SUCCESS ({{ success_count }} deleted, {{ not_found_count }} not found)"

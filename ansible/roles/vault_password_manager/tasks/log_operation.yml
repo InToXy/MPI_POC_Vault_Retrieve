@@ -1,0 +1,48 @@
+---
+################################################################################
+# Module de journalisation des opérations avec commit Git
+#
+# Description:
+#   - Ajoute une nouvelle entrée au fichier de logs existant
+#   - Commit et push les changements dans Git
+#   - Conserve l'historique complet des opérations
+################################################################################
+
+- name: Create logs directory
+  file:
+    path: "{{ lookup('env', 'CI_PROJECT_DIR') }}/logs"
+    state: directory
+    mode: '0755'
+
+- name: Generate log entry content
+  set_fact:
+    log_entry: |
+      {{ ansible_date_time.iso8601 }} | {{ action | upper }}
+      Hôtes: {{ target_host }}
+      Utilisateurs: {{ target_user }}
+      Tenant: {{ tenant_id }}
+      Status: {{ operation_status }}
+      ----------------------------------------
+
+- name: Append log entry to operations log file
+  lineinfile:
+    path: "{{ lookup('env', 'CI_PROJECT_DIR') }}/logs/operations.log"
+    line: "{{ log_entry }}"
+    create: yes
+    mode: '0644'
+    insertbefore: BOF  # Ajoute les nouvelles entrées au début du fichier
+
+- name: Commit and push updated logs to Git
+  shell: |
+    cd {{ lookup('env', 'CI_PROJECT_DIR') }}
+    git config --global user.email "gitlab-ci@orange.com"
+    git config --global user.name "GitLab CI"
+    git add logs/operations.log
+    git commit -m "[CI] Log: {{ action | upper }} ({{ ansible_date_time.iso8601 }})"
+    git remote set-url origin "https://gitlab-ci-token:${CI_JOB_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git"
+    git push origin HEAD:${CI_COMMIT_REF_NAME}
+  environment:
+    CI_JOB_TOKEN: "{{ lookup('env', 'CI_JOB_TOKEN') }}"
+    CI_SERVER_HOST: "{{ lookup('env', 'CI_SERVER_HOST') }}"
+    CI_PROJECT_PATH: "{{ lookup('env', 'CI_PROJECT_PATH') }}"
+    CI_COMMIT_REF_NAME: "{{ lookup('env', 'CI_COMMIT_REF_NAME') }}"

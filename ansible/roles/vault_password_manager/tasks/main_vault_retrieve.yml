@@ -20,6 +20,7 @@
 #   6. Déplacement vers les artéfacts
 #   7. Nettoyage
 #   8. Stockage du mot de passe ZIP
+#   9. Journalisation
 ################################################################################
 
 ############################################################################
@@ -178,3 +179,13 @@
 - name: Setup ZIP password in Vault
   include_tasks: setup_zip_password.yml
   when: success_combinations | length > 0
+
+############################################################################
+# 9. Journalisation
+############################################################################
+
+- name: Log operation
+  include_tasks: log_operation.yml
+  vars:
+    action: "retrieve"
+    operation_status: "{{ 'SUCCESS (' ~ success_combinations | length ~ ' passwords)' if success_combinations | length > 0 else 'NO_PASSWORDS_FOUND' }}"
