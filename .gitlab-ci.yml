@@ -122,6 +122,12 @@ stages:
   - check_delete
   - confirm_delete
 
+# Définition d'un cache pour les logs persistants
+cache:
+  paths:
+    - logs/operations.log
+  key: "${CI_PROJECT_PATH_SLUG}-logs"
+
 # Job de récupération des mots de passe
 retrieve_vm_passwords:
   stage: retrieve_password
@@ -130,11 +136,13 @@ retrieve_vm_passwords:
       aud: $CI_SERVER_URL
   extends: .image_and_tags
 
-  # Configuration des artéfacts
+  cache:
+    policy: pull-push  # Permet de lire et écrire dans le cache
   artifacts:
     paths:
       - passwords.zip
-    expire_in: 1 day
+      - logs/operations.log
+    expire_in: 1 week
 
   # Exécution du rôle Ansible pour la récupération
   script:
@@ -163,6 +171,8 @@ check_vm_password:
     VAULT_ID_TOKEN:
       aud: $CI_SERVER_URL
   extends: .image_and_tags
+  cache:
+    policy: pull-push
   script:
     - cd ${ANSIBLE_ROOT}
     - >- 
@@ -183,6 +193,12 @@ confirm_vm_password:
     VAULT_ID_TOKEN:
       aud: $CI_SERVER_URL
   extends: .image_and_tags
+  cache:
+    policy: pull-push
+  artifacts:
+    paths:
+      - logs/operations.log
+    expire_in: 1 week
   script:
     - cd ${ANSIBLE_ROOT}
     - >- 

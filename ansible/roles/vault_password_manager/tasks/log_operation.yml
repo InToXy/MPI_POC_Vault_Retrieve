@@ -1,11 +1,10 @@
 ---
 ################################################################################
-# Module de journalisation des opérations avec commit Git
+# Module de journalisation des opérations
 #
 # Description:
 #   - Ajoute une nouvelle entrée au fichier de logs existant
-#   - Commit et push les changements dans Git
-#   - Conserve l'historique complet des opérations
+#   - Utilise le cache GitLab pour la persistance
 ################################################################################
 
 - name: Create logs directory
@@ -17,44 +16,27 @@
 - name: Generate log entry content
   set_fact:
     log_entry: |
-      {{ timestamp }} | {{ action | upper }}
+      {{ timestamp }} | {{ action | upper }} | Pipeline #{{ lookup('env', 'CI_PIPELINE_ID') }}
       Hôtes: {{ target_host }}
       Utilisateurs: {{ target_user }}
       Tenant: {{ tenant_id }}
       Status: {{ operation_status }}
       ----------------------------------------
 
-- name: Append log entry to operations log file
-  lineinfile:
+- name: Ensure log file exists
+  file:
     path: "{{ lookup('env', 'CI_PROJECT_DIR') }}/logs/operations.log"
-    line: "{{ log_entry }}"
-    create: yes
+    state: touch
     mode: '0644'
-    insertbefore: BOF  # Ajoute les nouvelles entrées au début du fichier
 
-- name: Commit and push updated logs to Git
-  shell: |
-    cd {{ lookup('env', 'CI_PROJECT_DIR') }}
-    git config --global user.email "gitlab-ci@orange.com"
-    git config --global user.name "GitLab CI"
-    
-    # Configuration de Git avec le token CI/CD
-    git remote set-url origin "https://gitlab-ci-token:${CI_JOB_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git"
-    
-    # Configuration de Git pour les certificats SSL si nécessaire
-    git config --global http.sslVerify false
-    
-    # Initialisation du repo Git dans le répertoire du pipeline
-    git init
-    git checkout -b ${CI_COMMIT_REF_NAME}
-    
-    # Add, commit et push
-    git add logs/operations.log
-    git commit -m "[CI] Log: {{ action | upper }} ({{ timestamp}})"
-    git push -f origin HEAD:${CI_COMMIT_REF_NAME}
-  environment:
-    CI_JOB_TOKEN: "{{ lookup('env', 'CI_JOB_TOKEN') }}"
-    CI_SERVER_HOST: "{{ lookup('env', 'CI_SERVER_HOST') }}"
-    CI_PROJECT_PATH: "{{ lookup('env', 'CI_PROJECT_PATH') }}"
-    CI_COMMIT_REF_NAME: "{{ lookup('env', 'CI_COMMIT_REF_NAME') }}"
-  ignore_errors: false
+- name: Read existing logs
+  slurp:
+    src: "{{ lookup('env', 'CI_PROJECT_DIR') }}/logs/operations.log"
+  register: existing_logs
+  ignore_errors: true
+
+- name: Update log file
+  copy:
+    content: "{{ log_entry }}{% if existing_logs.content | default('') | b64decode != '' %}\n{{ existing_logs.content | b64decode }}{% endif %}"
+    dest: "{{ lookup('env', 'CI_PROJECT_DIR') }}/logs/operations.log"
+    mode: '0644'
