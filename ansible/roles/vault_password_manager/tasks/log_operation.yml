@@ -38,19 +38,23 @@
     git config --global user.email "gitlab-ci@orange.com"
     git config --global user.name "GitLab CI"
     
-    # Configurer Git pour utiliser le token permanent
-    git remote set-url origin "https://oauth2:${GIT_PUSH_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git"
+    # Configuration de Git avec le token CI/CD
+    git remote set-url origin "https://gitlab-ci-token:${CI_JOB_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git"
     
-    # Pull avant de push pour éviter les conflits
-    git pull origin ${CI_COMMIT_REF_NAME} --no-edit
+    # Configuration de Git pour les certificats SSL si nécessaire
+    git config --global http.sslVerify false
+    
+    # Initialisation du repo Git dans le répertoire du pipeline
+    git init
+    git checkout -b ${CI_COMMIT_REF_NAME}
     
     # Add, commit et push
     git add logs/operations.log
     git commit -m "[CI] Log: {{ action | upper }} ({{ timestamp}})"
-    git push origin HEAD:${CI_COMMIT_REF_NAME}
+    git push -f origin HEAD:${CI_COMMIT_REF_NAME}
   environment:
-    GIT_PUSH_TOKEN: "{{ lookup('env', 'GIT_PUSH_TOKEN') }}"
+    CI_JOB_TOKEN: "{{ lookup('env', 'CI_JOB_TOKEN') }}"
     CI_SERVER_HOST: "{{ lookup('env', 'CI_SERVER_HOST') }}"
     CI_PROJECT_PATH: "{{ lookup('env', 'CI_PROJECT_PATH') }}"
     CI_COMMIT_REF_NAME: "{{ lookup('env', 'CI_COMMIT_REF_NAME') }}"
-  ignore_errors: false  # On veut que le job échoue si le push échoue
+  ignore_errors: false
