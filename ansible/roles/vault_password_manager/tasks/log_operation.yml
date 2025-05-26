@@ -38,7 +38,7 @@
     git config --global user.email "gitlab-ci@orange.com"
     git config --global user.name "GitLab CI"
     git add logs/operations.log
-    git commit -m "[CI] Log: {{ action | upper }} ({{ ansible_date_time.iso8601 }})"
+    git commit -m "[CI] Log: {{ action | upper }} ({{ timestamp}})"
     git remote set-url origin "https://gitlab-ci-token:${CI_JOB_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git"
     git push origin HEAD:${CI_COMMIT_REF_NAME}
   environment:
