@@ -123,13 +123,14 @@ stages:
   - check_delete
   - confirm_delete
 
-# Configuration du cache pour les logs
+# Configuration globale du cache
 cache:
-  key: "pipeline-logs"
+  key: "pipeline-logs-${CI_PROJECT_ID}"  # Clé unique par projet
   paths:
     - logs/
   when: always
   policy: pull-push
+  expire_in: 6 months  # Conservation pendant 6 mois
 
 # Job de récupération des mots de passe
 retrieve_vm_passwords:
@@ -140,17 +141,18 @@ retrieve_vm_passwords:
   extends: .image_and_tags
 
   cache:
-    key: "pipeline-logs"
+    key: "pipeline-logs-${CI_PROJECT_ID}"
     paths:
       - logs/
     policy: pull-push
     when: always
+    expire_in: 6 months
 
   artifacts:
     paths:
       - passwords.zip
       - logs/operations.log
-    expire_in: 1 week
+    expire_in: 1 day  # Suppression après 1 jour
 
   # Exécution du rôle Ansible pour la récupération
   script:
@@ -177,12 +179,6 @@ check_vm_password:
     VAULT_ID_TOKEN:
       aud: $CI_SERVER_URL
   extends: .image_and_tags
-  cache:
-    key: "pipeline-logs"
-    paths:
-      - logs/
-    policy: pull-push
-    when: always
   script:
     - cd ${ANSIBLE_ROOT}
     - >- 
@@ -203,15 +199,17 @@ confirm_vm_password:
       aud: $CI_SERVER_URL
   extends: .image_and_tags
   cache:
-    key: "pipeline-logs"
+    key: "pipeline-logs-${CI_PROJECT_ID}"
     paths:
       - logs/
     policy: pull-push
     when: always
+    expire_in: 6 months
+
   artifacts:
     paths:
       - logs/operations.log
-    expire_in: 1 week
+    expire_in: 1 day  # Suppression après 1 jour
   script:
     - cd ${ANSIBLE_ROOT}
     - >- 
