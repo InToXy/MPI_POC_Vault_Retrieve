@@ -9,14 +9,10 @@
     state: directory
     mode: '0755'
 
-- name: Get current timestamp
-  set_fact:
-    current_timestamp: "{{ '%Y-%m-%d_%H:%M:%S' | strftime }}"
-
 - name: Generate log entry content
   set_fact:
     log_entry: |
-      {{ current_timestamp }} | {{ action | upper }} | Pipeline #{{ lookup('env', 'CI_PIPELINE_ID') }}
+      {{ timestamp }} | {{ action | upper }} | Pipeline #{{ lookup('env', 'CI_PIPELINE_ID') }}
       {% if action == 'retrieve' %}
       Hôtes avec accès trouvés:
       {% for host in success_combinations %}

@@ -14,7 +14,7 @@
 .deploy: &deploy
   # Installation des paquets système nécessaires
   - apk add sshpass vault libcap zip bash openssl python3 py3-pip tzdata
-  - setcap cap_ipc_lock= /usr/sbin/vault  # Autorise Vault à verrouiller la mémoire
+  - setcap cap_ipc_lock= /usr/sbin/vault  # Autorise Vault à verrouiller la mé moire
   
   # Configuration Python et dépendances
   - pip3 install --upgrade pip
@@ -75,7 +75,8 @@ before_script:
     # Configuration Ansible
     - export ANSIBLE_FORCE_COLOR=true
     - export ANSIBLE_HOST_KEY_CHECKING=False
-
+    - export TZ=Europe/Paris 
+    - export TIMESTAMP=$(date '+%d-%m-%Y_%Hh%M')
     # Récupération de l'inventaire dynamique
     - git clone ${CUSTOMER_INVENTORY_PROJECT} environment
     - cd environment 
@@ -154,8 +155,6 @@ retrieve_vm_passwords:
   # Exécution du rôle Ansible pour la récupération
   script:
     - cd ${ANSIBLE_ROOT}
-    - export TZ=Europe/Paris
-    - export TIMESTAMP=$(date '+%d-%m-%Y_%Hh%M')
     - export ZIP_PASSWORD=$(openssl rand -base64 32)
     - >- 
       ansible-playbook vault_password_manager.yml 
