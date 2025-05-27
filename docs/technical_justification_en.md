@@ -2,108 +2,78 @@
 
 ## Introduction
 
-This document details the technical and architectural choices of our Vault password management system, including secure retrieval and deletion of secrets.
+This document details the technical choices made for developing the password retrieval and deletion system in Vault, taking into account existing constraints.
 
-## Main Technical Choices
+## Technical Choices
 
-### 1. Global Architecture
+### 1. Using Ansible with Roles
 
-#### HashiCorp Vault
-- **Solution Choice**:
-  - Centralized secrets management
-  - Native JWT token support
-  - Proven security model
-  - Standardized REST API
+#### Why Ansible?
+- **Modularity and Maintainability**: 
+  - Organization in distinct roles for better readability
+  - Separation of responsibilities by specific tasks
+  - Easy maintenance and code evolution
+  - Standardized and documented structure
 
-- **Data Organization**:
-  - Clear hierarchical structure
-  - Tenant separation
-  - Environment isolation
-  - Standardized paths
+- **Native Integration**:
+  - Community.hashi_vault module available
+  - Efficient sequential task management
 
-### 2. Ansible as Orchestration Tool
+### 2. Export Security
 
-#### Key Advantages
-- **Modularity**: 
-  - Task organization
-  - Responsibility separation
-  - Simplified maintenance
+#### Encrypted ZIP Format
+- **Justification**:
+  - Double layer protection:
+    * Password-protected ZIP
+    * Password stored in Vault
+  - Ease of use for end users
+  - Standard format compatible with all systems
 
-- **Error Handling**: 
-  - Robust try/rescue blocks
-  - Operation traceability
+- **Advantages**:
+  - Automatic deletion of temporary files
+  - Isolation of sensitive data
+  - Access traceability via Vault
+  - Lightweight and efficient solution
 
-#### Code Structure
-- **Specialized Playbooks**: 
-  - Password retrieval
-  - Secret deletion
-  - Access configuration
+### 3. Two-Stage Deletion Pipeline
 
-### 3. GitLab CI/CD Integration
+#### Why This Architecture?
+- **Operational Security**:
+  - Prevention of accidental deletions
+  - Mandatory human validation
+  - Detailed report before confirmation
+  - Possibility of cancellation
 
-#### Pipeline Design
-- **Distinct Stages**:
-  - Parameter validation
-  - Operation execution
+- **Process Advantages**:
+  1. Verification Stage:
+     - Exhaustive list of secrets to delete
+     - Impact assessment
+     - No effective modification
+  
+  2. Deletion Stage:
+     - Explicit confirmation required
+     - Clearly identified irreversible operation
+     - Detailed final report
 
-- **Security**:
-  - Protected environment variables
-  - Temporary tokens
-  - Restricted access
+## Impact of Technical Choices
 
-### 4. Artifact Management
+### Benefits
+1. **Maintenance**:
+   - Modular and reusable code
+   - Integrated documentation
+   - Clear and scalable structure
 
-#### CSV Format
-- **Standardization**: 
-  - Simple and documented structure
-  - Maximum compatibility
-  - No complex escaping
+2. **Security**:
+   - Protection of exported data
+   - Secure deletion process
+   - Operation traceability
 
-#### Data Protection
-- **Encryption**:
-  - AES-256 for ZIPs
-  - Cryptographic password generation
-  - OpenSSL for security
+3. **User Experience**:
+   - Familiar GitLab CI/CD interface
+   - Clear and documented process
+   - Detailed reports at each step
 
-- **Temporary Storage**:
-  - Restrictive Unix permissions (0600)
-  - Automatic cleanup
-  - Data isolation
-
-### 5. Process Security
-
-#### Secret Retrieval
-- **Authentication**:
-  - JWT tokens
-
-- **Secure Export**:
-  - Password-protected ZIP
-  - Password stored in Vault
-  - Limited lifetime
-
-#### Secret Deletion
-- **Two-Phase Process**:
-  - Preliminary validation
-  - Explicit confirmation required
-
-## Technical Considerations
-
-### Performance
-- API request optimization
-
-### Maintainability
-- Comprehensive documentation
-- Modular code
-
-### Security
-- **Data Protection**:
-  - Encryption
-  - Key rotation
-  - Systematic cleanup
-
-- **Audit**:
-  - Precise timestamping
-
-### Compliance
-- Secure protocols
-- Complete technical documentation
+### Accepted Limitations
+- Dependency on existing Vault infrastructure
+- Need for GitLab access
+- Temporary storage of passwords in ZIP

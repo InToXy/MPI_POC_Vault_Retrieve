@@ -1,0 +1,59 @@
+---
+################################################################################
+# Module de suppression des secrets dans HashiCorp Vault
+#
+# Description:
+#   Ce module gère la suppression des secrets dans Vault pour toutes les
+#   combinaisons hôte/utilisateur spécifiées. Il maintient des compteurs
+#   pour suivre le statut de chaque opération.
+#
+# Variables requises:
+#   - target_host: Liste des hôtes cibles (séparés par des virgules)
+#   - target_user: Liste des utilisateurs cibles (séparés par des virgules)
+#
+# Métriques suivies:
+#   - success_count: Nombre de suppressions réussies
+#   - not_found_count: Nombre de secrets non trouvés
+#   - failed_count: Nombre d'échecs de suppression
+################################################################################
+
+# Étape 1: Préparation des listes d'hôtes et d'utilisateurs
+# Conversion des chaînes en listes pour le traitement
+- name: Préparation des listes
+  set_fact:
+    hosts_list: "{{ target_host.split(',') }}"    # Conversion de la chaîne d'hôtes en liste
+    users_list: "{{ target_user.split(',') }}"    # Conversion de la chaîne d'utilisateurs en liste
+
+# Étape 2: Initialisation des compteurs de suivi
+# Ces compteurs permettront de générer un rapport final détaillé
+- name: Initialisation des compteurs
+  set_fact:
+    success_count: 0     # Nombre de secrets supprimés avec succès
+    failed_count: 0      # Nombre d'échecs de suppression
+    not_found_count: 0   # Nombre de secrets non trouvés
+
+# Étape 3: Traitement de chaque combinaison hôte/utilisateur
+# Utilisation du produit cartésien pour générer toutes les combinaisons possibles
+- name: Traitement de chaque combinaison
+  include_tasks: delete_password_for_host.yml  # Appel du fichier de suppression individuelle
+  loop: "{{ hosts_list | product(users_list) | list }}"  # Génère toutes les combinaisons
+  loop_control:
+    loop_var: current_combination  # Format: [hostname, username]
+
+# Étape 4: Affichage du rapport final
+# Présentation d'un résumé détaillé des opérations effectuées
+- name: Afficher le résumé des opérations
+  debug:
+    msg: >-
+      Résumé des opérations :
+      Total des combinaisons traitées : {{ (hosts_list | length) * (users_list | length) }} |
+      Suppressions réussies : {{ success_count }} |
+      Secrets non trouvés : {{ not_found_count }} |
+      Échecs de suppression : {{ failed_count }}
+
+# Étape 5: Journalisation
+- name: Log operation
+  include_tasks: log_operation.yml
+  vars:
+    action: "delete"
+    operation_status: "SUCCESS ({{ success_count }} deleted, {{ not_found_count }} not found)"

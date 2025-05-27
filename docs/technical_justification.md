@@ -2,108 +2,78 @@
 
 ## Introduction
 
-Ce document détaille les choix techniques et architecturaux de notre système de gestion des mots de passe Vault, incluant la récupération et la suppression sécurisée des secrets.
+Ce document détaille les choix techniques effectués pour le développement du système de récupération et suppression des mots de passe dans Vault, en tenant compte des contraintes existantes.
 
-## Choix Techniques Principaux
+## Choix Techniques
 
-### 1. Architecture Globale
+### 1. Utilisation d'Ansible avec Rôles
 
-#### HashiCorp Vault
-- **Choix de la Solution**:
-  - Gestion centralisée des secrets
-  - Support natif des tokens JWT
-  - Modèle de sécurité éprouvé
-  - API REST standardisée
+#### Pourquoi Ansible ?
+- **Modularité et Maintenabilité**: 
+  - Organisation en rôles distincts pour une meilleure lisibilité
+  - Séparation des responsabilités par tâches spécifiques
+  - Facilité de maintenance et d'évolution du code
+  - Structure standardisée et documentée
 
-- **Organisation des Données**:
-  - Structure hiérarchique claire
-  - Séparation par tenant
-  - Isolation des environnements
-  - Chemins standardisés
+- **Intégration Native**:
+  - Module community.hashi_vault disponible
+  - Gestion efficace des tâches séquentielles
 
-### 2. Ansible comme Outil d'Orchestration
+### 2. Sécurisation des Exports
 
-#### Avantages Clés
-- **Modularité**: 
-  - Organisation en tâches
-  - Séparation des responsabilités
-  - Maintenance simplifiée
+#### Format ZIP Chiffré
+- **Justification**:
+  - Protection double couche :
+    * ZIP protégé par mot de passe
+    * Mot de passe stocké dans Vault
+  - Facilité d'utilisation pour l'utilisateur final
+  - Format standard compatible avec tous les systèmes
 
-- **Gestion des Erreurs**: 
-  - Blocs try/rescue robustes
-  - Traçabilité des opérations
+- **Avantages**:
+  - Suppression automatique des fichiers temporaires
+  - Isolation des données sensibles
+  - Traçabilité des accès via Vault
+  - Solution légère et efficace
 
-#### Structure du Code
-- **Playbooks Spécialisés**: 
-  - Récupération des mots de passe
-  - Suppression des secrets
-  - Configuration des accès
+### 3. Pipeline de Suppression en Deux Stages
 
-### 3. Intégration GitLab CI/CD
+#### Pourquoi Cette Architecture ?
+- **Sécurité Opérationnelle**:
+  - Prévention des suppressions accidentelles
+  - Validation humaine obligatoire
+  - Rapport détaillé avant confirmation
+  - Possibilité d'annulation
 
-#### Pipeline Design
-- **Stages Distincts**:
-  - Validation des paramètres
-  - Exécution des opérations
+- **Avantages du Processus**:
+  1. Stage de Vérification :
+     - Liste exhaustive des secrets à supprimer
+     - Évaluation de l'impact
+     - Pas de modification effective
+  
+  2. Stage de Suppression :
+     - Confirmation explicite requise
+     - Opération irréversible clairement identifiée
+     - Rapport final détaillé
 
-- **Sécurité**:
-  - Variables d'environnement protégées
-  - Tokens temporaires
-  - Accès restreints
+## Impact des Choix Techniques
 
-### 4. Gestion des Artéfacts
+### Bénéfices
+1. **Maintenance**:
+   - Code modulaire et réutilisable
+   - Documentation intégrée
+   - Structure claire et évolutive
 
-#### Format CSV
-- **Standardisation**: 
-  - Structure simple et documentée
-  - Compatibilité maximale
-  - Pas d'échappement complexe
+2. **Sécurité**:
+   - Protection des données exportées
+   - Processus de suppression sécurisé
+   - Traçabilité des opérations
 
-#### Protection des Données
-- **Chiffrement**:
-  - AES-256 pour les ZIP
-  - Génération cryptographique des mots de passe
-  - OpenSSL pour la sécurité
+3. **Expérience Utilisateur**:
+   - Interface GitLab CI/CD familière
+   - Processus clair et documenté
+   - Rapports détaillés à chaque étape
 
-- **Stockage Temporaire**:
-  - Permissions Unix restrictives (0600)
-  - Nettoyage automatique
-  - Isolation des données
-
-### 5. Sécurisation des Processus
-
-#### Récupération des Secrets
-- **Authentification**:
-  - JWT tokens
-
-- **Export Sécurisé**:
-  - ZIP protégé par mot de passe
-  - Mot de passe stocké dans Vault
-  - Durée de vie limitée
-
-#### Suppression des Secrets
-- **Processus en Deux Phases**:
-  - Validation préalable
-  - Confirmation explicite requise
-
-## Considérations Techniques
-
-### Performance
-- Optimisation des requêtes API
-
-### Maintenabilité
-- Documentation exhaustive
-- Code modulaire
-
-### Sécurité
-- **Protection des Données**:
-  - chiffrement
-  - Rotation des clés
-  - Nettoyage systématique
-
-- **Audit**:
-  - Horodatage précis
-
-### Conformité
-- Protocoles sécurisés
-- Documentation technique complète
+### Limitations Acceptées
+- Dépendance à l'infrastructure Vault existante
+- Nécessité d'accès GitLab
+- Stockage temporaire des mots de passe en ZIP

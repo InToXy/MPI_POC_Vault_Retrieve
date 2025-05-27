@@ -1,0 +1,83 @@
+################################################################################
+# Module de vérification avant suppression des secrets dans HashiCorp Vault
+# 
+# Description:
+#   Ce module effectue une vérification préalable des secrets avant leur 
+#   suppression dans Vault. Il génère un rapport détaillé sur les secrets
+#   trouvés et non trouvés pour chaque combinaison hôte/utilisateur.
+#
+# Variables requises:
+#   - vault_root_path: Chemin racine dans Vault
+#   - target_host: Liste des hôtes cibles (séparés par des virgules)
+#   - target_user: Liste des utilisateurs cibles (séparés par des virgules)
+#
+# Fonctionnement:
+#   1. Initialisation des variables de suivi
+#   2. Vérification de chaque combinaison hôte/utilisateur
+#   3. Génération d'un rapport détaillé
+#   4. Affichage des avertissements nécessaires
+################################################################################
+
+############################################################################
+# 1. Initialisation des variables de suivi
+# - Préparation des listes pour le suivi des vérifications
+# - Conversion des chaînes d'entrée en listes exploitables
+############################################################################
+
+- name: Initialize check variables
+  set_fact:
+    vault_root_path: "{{ vault_root_path }}"
+    exists_hosts: []     # Liste des hôtes où au moins un utilisateur existe
+    not_found_hosts: []  # Liste des hôtes sans aucun utilisateur trouvé
+    hosts_list: "{{ target_host.split(',') }}"    # Conversion en liste des hôtes
+    users_list: "{{ target_user.split(',') }}"    # Conversion en liste des utilisateurs
+
+############################################################################
+# 2. Vérification de chaque combinaison
+# - Utilisation du produit cartésien pour tester toutes les combinaisons
+# - Appel du fichier de vérification individuelle pour chaque paire
+############################################################################
+
+- name: Check users existence on each host
+  include_tasks: check_users_for_host.yml
+  loop: "{{ hosts_list | product(users_list) | list }}"  # Génère toutes les combinaisons possibles
+  loop_control:
+    loop_var: current_combination  # Format: [hostname, username]
+
+############################################################################
+# 3. Génération du rapport détaillé
+# - Calcul des hôtes sans secrets
+# - Affichage du résumé global
+# - Détail par machine
+############################################################################
+
+# Identification des hôtes sans secrets trouvés
+- name: Calculate not found hosts
+  set_fact:
+    not_found_hosts: "{{ hosts_list | difference(exists_hosts) }}"
+
+# Titre du rapport
+- name: Afficher le titre
+  debug:
+    msg: "RÉSUMÉ DE LA VÉRIFICATION DE SUPPRESSION"
+
+# Liste des utilisateurs concernés
+- name: Afficher les utilisateurs cibles
+  debug:
+    msg: "Utilisateurs à supprimer : {{ users_list | join(', ') }}"
+
+# Rapport détaillé par machine avec utilisateurs trouvés
+- name: Afficher le résumé par machine
+  debug:
+    msg: "MACHINE : {{ host }} | UTILISATEURS PRÉSENTS : {% for combo in host_user_combinations %}{% if combo[0] == host %}{{ combo[1] }}{% if not loop.last %}, {% endif %}{% endif %}{% endfor %}"
+  loop: "{{ exists_hosts | unique }}"
+  loop_control:
+    loop_var: host
+  when: exists_hosts | length > 0
+  vars:
+    host_user_combinations: "{{ lookup('vars', 'host_user_combinations', default=[]) }}"
+
+# Message d'avertissement et instructions pour la suite
+- name: Afficher avertissement
+  debug:
+    msg: "Pour procéder à la suppression, utilisez l'étape suivante du pipeline. | La suppression concernera uniquement les machines où les utilisateurs existent."

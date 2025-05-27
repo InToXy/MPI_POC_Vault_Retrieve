@@ -1,0 +1,191 @@
+################################################################################
+# Playbook de récupération des mots de passe depuis HashiCorp Vault
+# 
+# Objectif : Ce playbook permet de récupérer de manière sécurisée les mots de passe
+# stockés dans HashiCorp Vault pour une liste d'hôtes donnée.
+#
+# Variables requises :
+#   - vault_root_path : Chemin racine dans Vault
+#   - target_host : Liste des hôtes cibles (séparés par des virgules)
+#   - target_user : Liste des utilisateurs cibles (séparés par des virgules)
+#   - timestamp : Horodatage pour les noms de fichiers
+#   - zip_password : Mot de passe pour le fichier ZIP
+#
+# Structure du traitement :
+#   1. Initialisation des variables
+#   2. Récupération des mots de passe
+#   3. Affichage des résultats
+#   4. Export sécurisé
+#   5. Création du ZIP chiffré
+#   6. Déplacement vers les artéfacts
+#   7. Nettoyage
+#   8. Stockage du mot de passe ZIP
+#   9. Journalisation
+################################################################################
+
+############################################################################
+# 1. Initialisation
+############################################################################
+
+# Initialisation des variables de suivi pour le processus de récupération
+- name: Initialize variables
+  set_fact:
+    vault_root_path: "{{ vault_root_path }}"
+    success_combinations: []  # Liste des combinaisons hôte/utilisateur réussies
+    failed_combinations: []   # Liste des combinaisons hôte/utilisateur en échec
+    host_user_passwords: {}   # Stockage temporaire des mots de passe par hôte/utilisateur
+    hosts_list: "{{ target_host.split(',') }}"    # Conversion en liste des hôtes
+    users_list: "{{ target_user.split(',') }}"    # Conversion en liste des utilisateurs
+
+############################################################################
+# 2. Récupération des mots de passe
+############################################################################
+
+# Boucle sur chaque combinaison possible hôte/utilisateur
+# Utilise le produit cartésien pour tester toutes les combinaisons
+- name: Retrieve password for each host/user combination
+  include_tasks: retrieve_password_for_host.yml
+  loop: "{{ hosts_list | product(users_list) | list }}"  # Génère toutes les combinaisons
+  loop_control:
+    loop_var: current_combination  # Format: [hostname, username]
+
+############################################################################
+# 3. Affichage des résultats
+############################################################################
+
+# Affichage des résultats par combinaison
+- name: Confirm successful retrievals
+  debug:
+    msg: "Mot de passe récupéré avec succès pour {{ item.1 }} sur {{ item.0 }}"
+  loop: "{{ success_combinations }}"
+
+# Liste des échecs
+- name: List failed combinations
+  debug:
+    msg: "Échec de récupération du mot de passe pour {{ item.1 }} sur {{ item.0 }}"
+  when: failed_combinations | length > 0
+  loop: "{{ failed_combinations }}"
+
+# Résumé global
+- name: Summary of password retrieval
+  debug:
+    msg: >-
+      Résumé: 
+      Total des combinaisons: {{ hosts_list | length * users_list | length }}, 
+      Récupérations réussies: {{ success_combinations | length }}, 
+      Échecs: {{ failed_combinations | length }}
+
+############################################################################
+# 4. Export sécurisé des mots de passe
+############################################################################
+
+# Création du fichier CSV avec formatage strict
+- name: Create password file
+  copy:
+    content: |
+      hostname,username,password
+      {% for combo in success_combinations %}
+      {{ combo[0] }},{{ combo[1] }},{{ host_user_passwords[combo[0] ~ '_' ~ combo[1]] }}
+      {% endfor %}
+    dest: "/tmp/passwords_{{ timestamp }}.csv"
+    mode: '0600'
+  when: success_combinations | length > 0
+  register: password_file
+
+############################################################################
+# 5. Création et sécurisation du ZIP
+############################################################################
+
+# Création du ZIP chiffré seulement si des mots de passe ont été récupérés
+- name: Create encrypted ZIP
+  block:
+    # Vérification de l'existence du fichier source
+    - name: Check if password file exists
+      stat:
+        path: "{{ password_file.dest | default('') }}"
+      register: pwd_file_stat
+      when: password_file is defined and password_file.changed
+
+    # Création du ZIP avec mot de passe
+    - name: Create ZIP file
+      shell: |
+        cd /tmp && zip -P "{{ zip_password }}" "passwords_{{ timestamp }}.zip" "passwords_{{ timestamp }}.csv"
+      args:
+        executable: /bin/sh
+      when: pwd_file_stat.stat is defined and pwd_file_stat.stat.exists
+      register: zip_creation
+
+    # Suppression immédiate du fichier temporaire
+    - name: Remove password file
+      file:
+        path: "{{ password_file.dest }}"
+        state: absent
+      when: password_file is defined and password_file.dest is defined and zip_creation is defined and zip_creation is success
+  when: success_combinations | length > 0
+
+# Affichage d'un avertissement si aucun mot de passe n'a été récupéré
+- name: Show warning if no passwords were retrieved
+  debug:
+    msg: |
+      Information : Aucun mot de passe n'a été récupéré. Hôtes concernés : {{ failed_combinations | join(', ') }} | Note : Ceci n'est pas une erreur, il est possible que les secrets n'existent pas pour ces hôtes.
+  when: success_combinations | length == 0
+
+############################################################################
+# 6. Déplacement vers les artéfacts
+############################################################################
+
+# Déplacement du ZIP vers le répertoire des artéfacts
+- name: Move ZIP to artifacts directory
+  block:
+    # Vérification de l'existence du ZIP
+    - name: Check if ZIP exists
+      stat:
+        path: "/tmp/passwords_{{ timestamp }}.zip"
+      register: zip_file_stat
+
+    # Création du répertoire des artéfacts
+    - name: Create artifacts directory
+      file:
+        path: "{{ lookup('env', 'CI_PROJECT_DIR') }}"
+        state: directory
+        mode: '0755'
+      when: zip_file_stat.stat.exists
+
+    # Copie du ZIP vers les artéfacts
+    - name: Copy ZIP to artifacts
+      copy:
+        src: "/tmp/passwords_{{ timestamp }}.zip"
+        dest: "{{ lookup('env', 'CI_PROJECT_DIR') }}/passwords.zip"
+        remote_src: yes
+        mode: '0600'  # Permissions restrictives sur le ZIP final
+      when: zip_file_stat.stat.exists
+      register: zip_moved
+
+############################################################################
+# 7. Nettoyage
+############################################################################
+
+# Suppression des fichiers temporaires
+- name: Clean up temporary files
+  file:
+    path: "/tmp/passwords_{{ timestamp }}.zip"
+    state: absent
+  when: zip_moved is defined and zip_moved.changed
+
+############################################################################
+# 8. Envoi du mot de passe ZIP dans le Vault
+############################################################################
+
+- name: Setup ZIP password in Vault
+  include_tasks: setup_zip_password.yml
+  when: success_combinations | length > 0
+
+############################################################################
+# 9. Journalisation
+############################################################################
+
+- name: Log operation
+  include_tasks: log_operation.yml
+  vars:
+    action: "retrieve"
+    operation_status: "{{ 'SUCCESS (' ~ success_combinations | length ~ ' passwords)' if success_combinations | length > 0 else 'NO_PASSWORDS_FOUND' }}"

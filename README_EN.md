@@ -1,4 +1,4 @@
-# Vault Password Retrieval and deleting System
+# Vault Password Retrieval and Deletion System
 
 [![FR](https://img.shields.io/badge/Langue-FR-blue.svg)](README.md) [![EN](https://img.shields.io/badge/Language-EN-red.svg)](README_EN.md)
 
@@ -6,142 +6,163 @@
 
 ## Overview | Overview
 
-Secure system for retrieving and deleting VM passwords stored in HashiCorp Vault via GitLab CI/CD pipelines.
+Secure system for retrieving and deleting VM passwords stored in HashiCorp Vault via GitLab CI/CD pipelines, using modular Ansible roles.
 
 ### Key Features
 
 - Secure credential retrieval from Vault
-- Automatic ZIP password generation via OpenSSL
-- Secure storage of ZIP passwords in Vault
+- Multi-user and multi-host support
+- Secure export via encrypted ZIP
 - GitLab CI/CD integration for simplified access
-- Flexible targeting of hosts and users
+- Flexible targeting of hosts by inventory groups
 - Detailed success/failure reports
-- Secure export in CSV/ZIP format
+- Secure export in CSV format
 - Secure secret deletion with confirmation
 
 ### Export Security
 
-1. **ZIP Password Generation**
-   - Automatic generation via `openssl rand -base64 32`
-   - Unique for each execution
-   - Timestamp format: `DD-MM-YYYY_HHhMM`
+1. **Secure Storage**
+   - Generation of a password-protected ZIP file
+   - Unique password stored in Vault
+   - Timestamped format: `passwords_DD-MM-YYYY_HHhMM.zip`
 
-2. **Password Storage**
-   - Automatically stored in Vault
-   - Path: `${VAULT_ROOT_PATH}/CAV/${CAV_ID_TENANT}/Vault_Password_Retrieval_System/`
-   - Secret name: `password_[DATE]_[TIME]` (ex: `password_14-05-2025_15h30`)
+2. **Data Protection**
+   - Strong ZIP encryption
+   - Double security: Protected ZIP and password in Vault
+   - Automatic cleanup of temporary files
 
 ### Supported Actions
 
 1. **Password Retrieval** (`ACTION=retrieve`)
    - Default action
-   - Generates protected ZIP
-   - Stores password in Vault
-   - Creates detailed report
+   - Multi-user and multi-host support
+   - Export in encrypted ZIP
+   - ZIP password storage in Vault
+   - Detailed operations report
 
 2. **Secret Deletion** (`ACTION=delete`)
    - Two-step process:
-     1. First execution: display items to delete
-     2. Confirmation via `CONFIRM_DELETE=true`
+     1. Verification (`check_delete`)
+     2. Deletion confirmation (`delete`)
+   - Multi-host and multi-user support
    - Detailed deletion report
-   - Multi-host support
 
-## Prerequisites
+### CI/CD Variables
 
-- GitLab access with CI/CD execution rights
-- Vault instance configured with appropriate paths and policies
-- Configured target VM inventory
-
-## Configurable Variables
-
-### Required Variables
+#### Required Variables
 
 | Variable | Description | Example |
 |----------|-------------|---------|
 | `CAV_ID_TENANT` | Tenant ID in Vault | `cav01ev01ocb0006023` |
 
-### Optional Variables
+#### Optional Variables
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `CI_TARGET_USER` | Target user account | `osadmin` |
-| `CI_TARGET_HOST` | Target host(s) | All inventory hosts |
-| `ACTION` | Operation type (`retrieve`/`delete`) | `retrieve` |
-| `CONFIRM_DELETE` | Deletion confirmation | `false` |
+| `CI_TARGET_USER` | Target user account(s) | `osadmin` |
+| `CI_TARGET_HOST` | Target host(s) | All hosts |
+| `CI_TARGET_GROUP` | Inventory group(s) | `all` |
+| `ACTION` | Operation type | `retrieve` |
 
-## Usage Guide
-
-### Pipeline Execution
-
-1. **Access Pipeline**
-   - Go to GitLab > Project > Build > Pipelines
-   - Click "New Pipeline" at top right
-
-2. **Variable Configuration**
-   - `ACTION`: Choose operation
-     - `retrieve`: Password retrieval (default)
-     - `delete`: Secret deletion
-   - `CI_TARGET_USER`: Specify user (default: osadmin)
-   - `CI_TARGET_HOST`: Specify machine(s)
-     - Format: `host1,host2,host3` for multiple machines
-     - Leave empty for all hosts
-
-3. **Uses**
-
-   **For Retrieval (`ACTION=retrieve`):**
-   - Launch pipeline
-   - Wait for execution to complete
-   - Download ZIP from artifacts
-   - Retrieve password from Vault (path detailed below)
-
-   **For Deletion (`ACTION=delete`):**
-   - First execution: leave `CONFIRM_DELETE=false`
-   - Check items to delete in logs
-   - Relaunch with `CONFIRM_DELETE=true` to confirm
-
-### File Location
-
-1. **ZIP with Passwords**
-   - Available in pipeline artifacts
-   - Expires after 1 day
-
-2. **ZIP Password**
-   - Stored in Vault
-   - Path: `${VAULT_ROOT_PATH}/CAV/${CAV_ID_TENANT}/Vault_Password_Retrieval_System/`
-   - Format: `password_DD-MM-YYYY_HHhMM`
-
-## Key Security Points
-
-### Data Protection
-- Automatic ZIP password generation via OpenSSL
-- Secure password storage in Vault
-
-## Detailed Documentation
-
-- [Technical Justification](docs/technical_justification_en.md) - Technical choices and architecture explanations
-- [Detailed Project Documentation](docs/project_documentation_en.md) - Detailed usage and configuration guide
-
-## Project Structure
+### Project Structure
 
 ```
-├── .gitlab-ci.yml              # CI/CD pipeline configuration
+project/
 ├── ansible/
-│   ├── ansible.cfg                   # Ansible configuration
-│   ├── main_vault_retrieve.yml       # Main retrieval playbook
-│   ├── retrieve_password_for_host.yml # Per-host retrieval module
-│   ├── delete_vault_secret.yml       # Deletion playbook
-│   ├── delete_user_from_host.yml     # Per-host deletion module
-│   └── setup_vault_password.yml      # ZIP password configuration
-├── docs/
-│   ├── project_documentation.md      # Detailed documentation (FR)
-│   ├── project_documentation_en.md   # Detailed documentation (EN)
-│   ├── technical_justification.md    # Technical justification (FR)
-│   ├── technical_justification_en.md # Technical justification (EN)
-│   └── schema_fonctionnel.png       # Functional diagram
-├── README.md                   # Main documentation (FR)
-└── README_EN.md               # Main documentation (EN)
+│   ├── roles/
+│   │   └── vault_password_manager/      
+│   │       ├── tasks/
+│   │       │   ├── main.yml           
+│   │       │   ├── main_vault_retrieve.yml
+│   │       │   ├── main_vault_delete.yml
+│   │       │   ├── main_vault_check_delete.yml
+│   │       │   ├── retrieve_password_for_host
+│   │       │   ├── delete_password_for_host.yml
+│   │       │   ├── check_users_for_host.yml
+|   |       |   └── setup_zip_password.yml
+│   │       └── defaults/
+│   │           └── main.yml           
+│   └── vault_password_manager.yml     
+├── .gitlab-ci.yml                     
+└── docs/                             
 ```
-## Flow-chart
 
-![Schéma Fonctionnel](docs/Flow-chart.png)
+### Retrieval Usage Guide
+
+ **Password Retrieval**
+   ```bash
+   # Via GitLab CI/CD interface
+   1. Access the pipeline
+   2. Select ACTION=retrieve
+   3. Specify targets (hosts/groups/users)
+   4. Launch the pipeline
+   5. Retrieve ZIP artifact from pipeline results
+   6. Retrieve ZIP password from Vault
+   ```
+### ZIP File Access
+
+1. **Location**
+   - GitLab Pipeline > Jobs > Artifacts
+   - Format: `passwords_[DATE]_[TIME].zip`
+
+2. **Decryption**
+   - Retrieve password from Vault
+   - Path: `[vault_root_path]/CAV/[tenant_id]/Vault_Password_Retrieval_System/password_[timestamp]`
+   - Use the password to decrypt the ZIP
+
+### Deletion Usage Guide
+**Secret Deletion (2-step process)**
+   ```bash
+   # Step 1: Verification
+   1. Access the pipeline
+   2. Select ACTION=delete
+   3. Specify targets (hosts/groups/users)
+   4. Launch the pipeline
+   5. Examine the automatic verification report which lists:
+      - Secrets found per host
+      - Affected users
+      - Total number of secrets to delete
+
+   # Step 2: Confirmation
+   6. Pipeline automatically stops at confirmation step
+   7. Review the report one last time
+   8. Click the "Play" button of the deletion step to confirm
+   9. Check the final deletion report:
+      - Number of successful deletions
+      - Number of secrets not found
+      - List of any errors
+   ```
+
+### New Features
+
+- Multi-inventory group support
+- Strong ZIP encryption
+- Modular architecture with Ansible roles
+- Better error handling
+- Multiple simultaneous user support
+- Different Stages for deletion pipeline
+
+### Project Diagrams
+
+#### Pipeline CI/CD Workflow
+![Pipeline Workflow](docs/FlowChart_Pipeline.png)
+
+#### Sequence Diagram
+![Sequence Diagram](docs/Sequence.png)
+
+### Additional Documentation
+
+For more information:
+
+- [Detailed Project Documentation](docs/technical_documentation_en.md)
+  * Detailed architecture
+  * Data flows
+  * Technical choices
+  * Implemented best practices
+
+- [Technical Justification](docs/technical_choices_en.md)
+  * Architecture choices
+  * Security decisions
+  * Technical trade-offs
+  * Future developments
 
