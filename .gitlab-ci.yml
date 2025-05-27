@@ -168,6 +168,7 @@ retrieve_vm_passwords:
 
   rules:
     - if: '$ACTION == "retrieve" || $ACTION == ""'
+      when: manual
 
 # Job de vérification avant suppression
 check_vm_password:
