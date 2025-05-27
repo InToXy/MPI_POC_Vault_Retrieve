@@ -19,14 +19,14 @@
       - {{ host[0] }} (utilisateur: {{ host[1] }})
       {% endfor %}
       {% else %}
-      {% if (success_count | int) > 0 %}
-      Secrets supprimés:
-      {% for host in deleted_hosts | default([]) %}
+      {% if deleted_hosts is defined and deleted_hosts | length > 0 %}
+      Secrets supprimés avec succès:
+      {% for host in deleted_hosts %}
       - {{ host[0] }} (utilisateur: {{ host[1] }})
       {% endfor %}
       {% endif %}
       {% if (not_found_count | int) > 0 %}
-      Nombre de machines sans secret: {{ not_found_count }}
+      Autres machines testées: {{ not_found_count }}
       {% endif %}
       Tenant: {{ tenant_id }}
       Status: {{ operation_status }}
