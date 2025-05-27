@@ -130,7 +130,6 @@ cache:
     - logs/
   when: always
   policy: pull-push
-  expire_in: 6 months  # Conservation pendant 6 mois
 
 # Job de récupération des mots de passe
 retrieve_vm_passwords:
