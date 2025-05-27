@@ -168,7 +168,6 @@ retrieve_vm_passwords:
 
   rules:
     - if: '$ACTION == "retrieve" || $ACTION == ""'
-      when: manual
 
 # Job de vérification avant suppression
 check_vm_password:
@@ -194,7 +193,6 @@ check_vm_password:
       -e "target_user=${TARGET_USER}"
   rules:
     - if: '$ACTION == "delete"'
-      when: manual
 
 # Job de confirmation et suppression
 confirm_vm_password:
