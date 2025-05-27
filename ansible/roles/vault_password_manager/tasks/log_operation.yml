@@ -25,11 +25,11 @@
       - {{ host[0] }} (utilisateur: {{ host[1] }})
       {% endfor %}
       {% endif %}
-      {% if (not_found_count | int) > 0 %}
-      Non trouvés sur {{ not_found_count }} autres machines
+      {% if not_found_count | int > 0 %}
+      Machines sans secret : {{ not_found_count }}
       {% endif %}
       Tenant: {{ tenant_id }}
-      Status: {{ operation_status }}
+      Status: {{ operation_status }} (détails: {{ success_count }} supprimé(s))
       {% endif %}
       ----------------------------------------
 
