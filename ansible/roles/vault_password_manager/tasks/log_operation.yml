@@ -26,7 +26,7 @@
       {% endfor %}
       {% endif %}
       {% if (not_found_count | int) > 0 %}
-      Autres machines testées: {{ not_found_count }}
+      Non trouvés sur {{ not_found_count }} autres machines
       {% endif %}
       Tenant: {{ tenant_id }}
       Status: {{ operation_status }}
