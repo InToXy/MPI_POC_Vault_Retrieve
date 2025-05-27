@@ -212,6 +212,7 @@ confirm_vm_password:
     - >- 
       ansible-playbook vault_password_manager.yml 
       -e "action=delete" 
+      -e "timestamp=${TIMESTAMP}" 
       -e "tenant_id=${CAV_ID_TENANT}" 
       -e "vault_root_path=${VAULT_ROOT_PATH}" 
       -e "target_host=${TARGET_HOST}" 
