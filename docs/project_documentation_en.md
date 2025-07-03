@@ -7,62 +7,73 @@ Secure system for retrieving and deleting VM passwords stored in HashiCorp Vault
 ### Technical Architecture
 
 1. **Main Components**
-   - HashiCorp Vault: 
+   - HashiCorp Vault:
      * Secure secret storage
-     * Fine-grained JWT access control
+     * Fine-grained access control via JWT
      * Supported version: ≥ 1.12.0
-     * Token and JWT authentication
-   - GitLab CI/CD: 
+     * Authentication by token and JWT
+   - GitLab CI/CD:
      * Pipeline orchestration
-     * Artifacts management
+     * Artifact management
      * Validation stages
      * Secure environment variables
-   - Ansible: 
+   - Ansible:
      * Automation and modular roles
-     * Community.hashi_vault collection
-     * Idempotent operations management
+     * community.hashi_vault collection
+     * Idempotent operation management
      * Jinja2 templates for reports
-   - OpenSSL: 
-     * Cryptographic ZIP password generation
+   - OpenSSL:
+     * Cryptographic generation of ZIP passwords
      * Algorithms: AES-256-CBC
      * Key length: 256 bits
      * Output format: Base64
 
 2. **Role Structure**
-   ```
-   vault_password_manager/
-   ├── tasks/
-   │   ├── main.yml                    # Entry point, action management
-   │   ├── main_vault_retrieve.yml     # Retrieval orchestration
-   │   ├── main_vault_delete.yml       # Deletion orchestration
-   │   ├── main_vault_check_delete.yml # Pre-deletion verification
-   │   ├── retrieve_password_for_host.yml  # Per-host retrieval
-   │   ├── delete_password_for_host.yml    # Per-host deletion
-   │   ├── check_users_for_host.yml        # Per-host verification
-   │   └── setup_zip_password.yml          # ZIP and password management
-   └── defaults/
-       └── main.yml                    # Role default variables
-   ```
+```
+vault_password_manager/
+├── README.md
+├── defaults/
+│   └── main.yml                    # Role default variables
+├── handlers/
+│   └── main.yml                    # Role handlers
+├── meta/
+│   └── main.yml                    # Ansible Galaxy metadata
+├── tasks/
+│   ├── main.yml                    # Entry point, action management
+│   ├── main_vault_retrieve.yml     # Retrieval orchestration
+│   ├── main_vault_delete.yml       # Deletion orchestration
+│   ├── main_vault_check_delete.yml # Pre-deletion verification
+│   ├── retrieve_password_for_host.yml  # Per-host retrieval
+│   ├── delete_password_for_host.yml    # Per-host deletion
+│   ├── check_users_for_host.yml        # Per-host verification
+│   ├── setup_zip_password.yml          # ZIP and password management
+│   └── log_operation.yml               # Operation logging
+├── vars/
+│   └── main.yml                    # Role internal variables
+└── tests/
+    ├── inventory                   # Test inventory
+    └── test.yml                    # Test playbook
+```
 
 ### Detailed Features
 
 1. **Password Retrieval**
-   - Automated process in multiple steps:
-     1. Vault Authentication (JWT)
+   - Automated process in several steps:
+     1. Vault authentication (JWT)
      2. Access rights verification
      3. ZIP password generation (OpenSSL)
-     4. Secrets retrieval
+     4. Secret retrieval
      5. Secure CSV export
      6. Encrypted ZIP creation
      7. ZIP password storage in Vault
-     8. Temporary files cleanup
+     8. Temporary file cleanup
 
 2. **Secret Deletion**
    - Secure process in two stages:
      * Stage 1: Verification
-       1. Existing secrets scan
+       1. Scan of existing secrets
        2. Detailed report generation
-       3. Potential impacts list
+       3. List of potential impacts
      * Stage 2: Deletion
        1. Manual confirmation required
        2. Secure deletion
@@ -85,6 +96,40 @@ Secure system for retrieving and deleting VM passwords stored in HashiCorp Vault
    | `CI_TARGET_GROUP` | Groups | `all` |
    | `ACTION` | Operation | `retrieve` |
 
+2. **Vault Structure**
+```
+project/
+├── ansible/
+│   ├── ansible.cfg
+│   ├── vault_password_manager.yml
+│   ├── roles/
+│   │   └── vault_password_manager/
+│   │       ├── README.md
+│   │       ├── defaults/
+│   │       │   └── main.yml
+│   │       ├── handlers/
+│   │       │   └── main.yml
+│   │       ├── meta/
+│   │       │   └── main.yml
+│   │       ├── tasks/
+│   │       │   ├── main.yml
+│   │       │   ├── main_vault_retrieve.yml
+│   │       │   ├── main_vault_delete.yml
+│   │       │   ├── main_vault_check_delete.yml
+│   │       │   ├── retrieve_password_for_host.yml
+│   │       │   ├── delete_password_for_host.yml
+│   │       │   ├── check_users_for_host.yml
+│   │       │   ├── setup_zip_password.yml
+│   │       │   └── log_operation.yml
+│   │       ├── vars/
+│   │       │   └── main.yml
+│   │       └── tests/
+│   │           ├── inventory
+│   │           └── test.yml
+├── .gitlab-ci.yml
+└── docs/
+```
+
 ### Detailed Usage Guide
 
 1. **Password Retrieval**
@@ -93,9 +138,9 @@ Secure system for retrieving and deleting VM passwords stored in HashiCorp Vault
    1. Access the pipeline
    2. Select ACTION=retrieve
    3. Specify targets (hosts/groups/users)
-   4. Launch pipeline
-   5. Retrieve ZIP artifact from pipeline results
-   6. Get ZIP password from Vault
+   4. Launch the pipeline
+   5. Retrieve the ZIP artifact from the pipeline results
+   6. Retrieve the ZIP password from Vault
    ```
 
 2. **Secret Deletion (2-step process)**
@@ -104,17 +149,17 @@ Secure system for retrieving and deleting VM passwords stored in HashiCorp Vault
    1. Access the pipeline
    2. Select ACTION=delete
    3. Specify targets (hosts/groups/users)
-   4. Launch pipeline
+   4. Launch the pipeline
    5. Review the automatic verification report listing:
       - Secrets found per host
       - Affected users
-      - Total secrets to delete
+      - Total number of secrets to delete
 
    # Step 2: Confirmation
-   6. Pipeline automatically stops at confirmation step
-   7. Review report one last time
-   8. Click "Play" button on deletion step to confirm
-   9. Check final deletion report:
+   6. The pipeline automatically stops at the confirmation step
+   7. Review the report one last time
+   8. Click the "Play" button on the deletion step to confirm
+   9. Check the final deletion report:
       - Number of successful deletions
       - Number of secrets not found
       - List of any errors
@@ -124,13 +169,13 @@ Secure system for retrieving and deleting VM passwords stored in HashiCorp Vault
 
 1. **Data Protection**
    - JWT authentication with Vault
-   - AES-256 ZIP encryption
+   - AES-256 encryption of ZIP files
    - Restrictive permissions (0600)
    - Automatic cleanup
    - Complete access audit
 
 2. **Best Practices**
-   - Least privilege principle
+   - Principle of least privilege
    - Task isolation
    - Multi-level validation
    - Complete traceability
@@ -146,8 +191,8 @@ Secure system for retrieving and deleting VM passwords stored in HashiCorp Vault
    ```
 
 2. **Deletion Reports**
-   - Success/failure count
-   - Detailed list by host
+   - Number of successes/failures
+   - Detailed list per host
    - Operation timestamps
    - Affected users
 
@@ -162,9 +207,9 @@ Secure system for retrieving and deleting VM passwords stored in HashiCorp Vault
 
 2. **Troubleshooting**
    - Detailed logs in GitLab
-   - Vault operations tracking
+   - Vault operation tracking
    - Explicit error messages
-   - Common cases documentation
+   - Documentation of common cases
 
 ### Detailed Technical Processes
 

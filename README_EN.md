@@ -69,22 +69,34 @@ Secure system for retrieving and deleting VM passwords stored in HashiCorp Vault
 ```
 project/
 ├── ansible/
+│   ├── ansible.cfg
+│   ├── vault_password_manager.yml
 │   ├── roles/
-│   │   └── vault_password_manager/      
+│   │   └── vault_password_manager/
+│   │       ├── README.md
+│   │       ├── defaults/
+│   │       │   └── main.yml
+│   │       ├── handlers/
+│   │       │   └── main.yml
+│   │       ├── meta/
+│   │       │   └── main.yml
 │   │       ├── tasks/
-│   │       │   ├── main.yml           
+│   │       │   ├── main.yml
 │   │       │   ├── main_vault_retrieve.yml
 │   │       │   ├── main_vault_delete.yml
 │   │       │   ├── main_vault_check_delete.yml
-│   │       │   ├── retrieve_password_for_host
+│   │       │   ├── retrieve_password_for_host.yml
 │   │       │   ├── delete_password_for_host.yml
 │   │       │   ├── check_users_for_host.yml
-|   |       |   └── setup_zip_password.yml
-│   │       └── defaults/
-│   │           └── main.yml           
-│   └── vault_password_manager.yml     
-├── .gitlab-ci.yml                     
-└── docs/                             
+│   │       │   ├── setup_zip_password.yml
+│   │       │   └── log_operation.yml
+│   │       ├── vars/
+│   │       │   └── main.yml
+│   │       └── tests/
+│   │           ├── inventory
+│   │           └── test.yml
+├── .gitlab-ci.yml
+└── docs/
 ```
 
 ### Retrieval Usage Guide
@@ -142,13 +154,25 @@ project/
 - Multiple simultaneous user support
 - Different Stages for deletion pipeline
 
+### Automatic archiving before deletion
+
+- Deleted passwords are automatically archived in Vault with a timestamp, ensuring traceability and the possibility of recovery if needed.
+- The solution follows the standard structure of Ansible roles for better maintainability.
+- Project documentation and metadata have been improved.
+
+### Vault Access Prerequisite
+
+> **Important:**  
+> For the pipeline to work, you must add the GitLab project to the DXStore so it can access the SSH key required for Vault authentication.  
+> Without this prerequisite configuration, the script will not be able to retrieve or delete passwords in
+
 ### Project Diagrams
 
 #### Pipeline CI/CD Workflow
-![Pipeline Workflow](docs/FlowChart_Pipeline.png)
+![Pipeline Workflow](docs/FlowChart_Pipeline_EN.png)
 
 #### Sequence Diagram
-![Sequence Diagram](docs/Sequence.png)
+![Sequence Diagram](docs/Sequence_EN.png)
 
 ### Additional Documentation
 

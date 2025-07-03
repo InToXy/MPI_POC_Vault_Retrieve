@@ -29,20 +29,31 @@ Système sécurisé de récupération et suppression des mots de passe de VM sto
      * Format de sortie : Base64
 
 2. **Structure des Rôles**
-   ```
-   vault_password_manager/
-   ├── tasks/
-   │   ├── main.yml                    # Point d'entrée, gestion des actions
-   │   ├── main_vault_retrieve.yml     # Orchestration récupération
-   │   ├── main_vault_delete.yml       # Orchestration suppression
-   │   ├── main_vault_check_delete.yml # Vérification pré-suppression
-   │   ├── retrieve_password_for_host.yml  # Récupération par hôte
-   │   ├── delete_password_for_host.yml    # Suppression par hôte
-   │   ├── check_users_for_host.yml        # Vérification par hôte
-   │   └── setup_zip_password.yml          # Gestion ZIP et mots de passe
-   └── defaults/
-       └── main.yml                    # Variables par défaut du rôle
-   ```
+ ```
+vault_password_manager/
+├── README.md
+├── defaults/
+│   └── main.yml                    # Variables par défaut du rôle
+├── handlers/
+│   └── main.yml                    # Handlers du rôle
+├── meta/
+│   └── main.yml                    # Métadonnées Ansible Galaxy
+├── tasks/
+│   ├── main.yml                    # Point d'entrée, gestion des actions
+│   ├── main_vault_retrieve.yml     # Orchestration récupération
+│   ├── main_vault_delete.yml       # Orchestration suppression
+│   ├── main_vault_check_delete.yml # Vérification pré-suppression
+│   ├── retrieve_password_for_host.yml  # Récupération par hôte
+│   ├── delete_password_for_host.yml    # Suppression par hôte
+│   ├── check_users_for_host.yml        # Vérification par hôte
+│   ├── setup_zip_password.yml          # Gestion ZIP et mots de passe
+│   └── log_operation.yml               # Journalisation des opérations
+├── vars/
+│   └── main.yml                    # Variables internes du rôle
+└── tests/
+    ├── inventory                   # Inventaire de test
+    └── test.yml                    # Playbook de test
+```
 
 ### Fonctionnalités Détaillées
 
@@ -89,22 +100,34 @@ Système sécurisé de récupération et suppression des mots de passe de VM sto
 ```
 project/
 ├── ansible/
+│   ├── ansible.cfg
+│   ├── vault_password_manager.yml
 │   ├── roles/
-│   │   └── vault_password_manager/      
+│   │   └── vault_password_manager/
+│   │       ├── README.md
+│   │       ├── defaults/
+│   │       │   └── main.yml
+│   │       ├── handlers/
+│   │       │   └── main.yml
+│   │       ├── meta/
+│   │       │   └── main.yml
 │   │       ├── tasks/
-│   │       │   ├── main.yml           
+│   │       │   ├── main.yml
 │   │       │   ├── main_vault_retrieve.yml
 │   │       │   ├── main_vault_delete.yml
 │   │       │   ├── main_vault_check_delete.yml
-│   │       │   ├── retrieve_password_for_host
+│   │       │   ├── retrieve_password_for_host.yml
 │   │       │   ├── delete_password_for_host.yml
 │   │       │   ├── check_users_for_host.yml
-|   |       |   └── setup_zip_password.yml
-│   │       └── defaults/
-│   │           └── main.yml           
-│   └── vault_password_manager.yml     
-├── .gitlab-ci.yml                     
-└── docs/                             
+│   │       │   ├── setup_zip_password.yml
+│   │       │   └── log_operation.yml
+│   │       ├── vars/
+│   │       │   └── main.yml
+│   │       └── tests/
+│   │           ├── inventory
+│   │           └── test.yml
+├── .gitlab-ci.yml
+└── docs/
 ```
 
 ### Guide d'Utilisation Détaillé
@@ -135,7 +158,7 @@ project/
    # Étape 2 : Confirmation
    6. Le pipeline s'arrête automatiquement à l'étape de confirmation
    7. Examiner une dernière fois le rapport
-   8. Cliquer sur le bouton "Play" de l'étape de suppression pour confirmer
+   8. Cliquer sur le bouton "Play" de étape de suppression pour confirmer
    9. Consulter le rapport final de suppression :
       - Nombre de suppressions réussies
       - Nombre de secrets non trouvés
