@@ -221,8 +221,8 @@ project/
 
 2. **CSV File Format**
    ```csv
-   hostname,username,password
-   host1.domain.com,user1,xxxxx
+   "hostname","username","password"
+   "host1.domain.com","user1","xxxxx"
    # Separator: comma (,)
    # Encoding: UTF-8
    # BOM: No

@@ -83,9 +83,9 @@
 - name: Create password file
   copy:
     content: |
-      hostname,username,password
+      "hostname","username","password"
       {% for combo in success_combinations %}
-      {{ combo[0] }},{{ combo[1] }},{{ host_user_passwords[combo[0] ~ '_' ~ combo[1]] }}
+      "{{ combo[0] }}","{{ combo[1] }}","{{ host_user_passwords[combo[0] ~ '_' ~ combo[1]] }}"
       {% endfor %}
     dest: "/tmp/passwords_{{ timestamp }}.csv"
     mode: '0600'
