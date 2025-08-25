@@ -76,7 +76,6 @@ before_script:
     - export ANSIBLE_FORCE_COLOR=true
     - export ANSIBLE_HOST_KEY_CHECKING=False
     - export TZ=Europe/Paris 
-    - export TIMESTAMP=$(date '+%d-%m-%Y_%Hh%M')
     # Récupération de l'inventaire dynamique
     - git clone ${CUSTOMER_INVENTORY_PROJECT} environment
     - cd environment 
@@ -159,7 +158,6 @@ retrieve_vm_passwords:
     - >- 
       ansible-playbook vault_password_manager.yml 
       -e "action=retrieve" 
-      -e "timestamp=${TIMESTAMP}" 
       -e "zip_password=${ZIP_PASSWORD}" 
       -e "tenant_id=${CAV_ID_TENANT}" 
       -e "vault_root_path=${VAULT_ROOT_PATH}" 
@@ -212,7 +210,6 @@ confirm_vm_password:
     - >- 
       ansible-playbook vault_password_manager.yml 
       -e "action=delete" 
-      -e "timestamp=${TIMESTAMP}" 
       -e "tenant_id=${CAV_ID_TENANT}" 
       -e "vault_root_path=${VAULT_ROOT_PATH}" 
       -e "target_host=${TARGET_HOST}" 
