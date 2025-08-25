@@ -69,22 +69,34 @@ Système sécurisé de récupération et suppression des mots de passe de VM sto
 ```
 project/
 ├── ansible/
+│   ├── ansible.cfg
+│   ├── vault_password_manager.yml
 │   ├── roles/
-│   │   └── vault_password_manager/      
+│   │   └── vault_password_manager/
+│   │       ├── README.md
+│   │       ├── defaults/
+│   │       │   └── main.yml
+│   │       ├── handlers/
+│   │       │   └── main.yml
+│   │       ├── meta/
+│   │       │   └── main.yml
 │   │       ├── tasks/
-│   │       │   ├── main.yml           
+│   │       │   ├── main.yml
 │   │       │   ├── main_vault_retrieve.yml
 │   │       │   ├── main_vault_delete.yml
 │   │       │   ├── main_vault_check_delete.yml
-│   │       │   ├── retrieve_password_for_host
+│   │       │   ├── retrieve_password_for_host.yml
 │   │       │   ├── delete_password_for_host.yml
 │   │       │   ├── check_users_for_host.yml
-|   |       |   └── setup_zip_password.yml
-│   │       └── defaults/
-│   │           └── main.yml           
-│   └── vault_password_manager.yml     
-├── .gitlab-ci.yml                     
-└── docs/                             
+│   │       │   ├── setup_zip_password.yml
+│   │       │   └── log_operation.yml
+│   │       ├── vars/
+│   │       │   └── main.yml
+│   │       └── tests/
+│   │           ├── inventory
+│   │           └── test.yml
+├── .gitlab-ci.yml
+└── docs/
 ```
 
 ### Guide d'Utilisation Récupération
@@ -142,13 +154,25 @@ project/
 - Support de multiples utilisateurs simultanés
 - Diffrentes Stages pour le pipeline de suppression
 
+### Archivage automatique avant suppression
+
+- Les mots de passe supprimés sont automatiquement archivés dans Vault avec un horodatage, garantissant la traçabilité et la possibilité de récupération en cas de besoin.
+- La solution respecte la structure standard des rôles Ansible pour une meilleure maintenabilité.
+- La documentation et les métadonnées du projet ont été enrichies.
+
+### Prérequis d'accès Vault
+
+> **Important :**  
+> Pour que le pipeline fonctionne, il est impératif d’ajouter le projet GitLab dans le DXStore afin qu’il puisse accéder à la clé SSH nécessaire à l’authentification auprès de Vault.  
+> Sans cette configuration préalable, le script ne pourra pas récupérer ou supprimer les mots de passe dans Vault.
+
 ### Diagrammes du Projet
 
 #### Pipeline CI/CD Workflow
-![Pipeline Workflow](docs/FlowChart_Pipeline.png)
+![Pipeline Workflow](docs/FlowChart_Pipeline_FR.png)
 
 #### Diagramme de Séquence
-![Sequence Diagram](docs/Sequence.png)
+![Sequence Diagram](docs/Sequence_FR.png)
 
 ### Documentation Complémentaire
 
