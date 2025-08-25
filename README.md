@@ -160,11 +160,22 @@ project/
 - La solution respecte la structure standard des rôles Ansible pour une meilleure maintenabilité.
 - La documentation et les métadonnées du projet ont été enrichies.
 
-### Prérequis d'accès Vault
+### Prérequis
 
-> **Important :**  
-> Pour que le pipeline fonctionne, il est impératif d’ajouter le projet GitLab dans le DXStore afin qu’il puisse accéder à la clé SSH nécessaire à l’authentification auprès de Vault.  
-> Sans cette configuration préalable, le script ne pourra pas récupérer ou supprimer les mots de passe dans Vault.
+#### Environnement d'Exécution
+Pour exécuter le rôle en local, les outils suivants doivent être installés :
+- `ansible`
+- `openssl`
+- `git`
+- La collection Ansible `community.hashi_vault` (`ansible-galaxy collection install community.hashi_vault`)
+- La librairie Python `hvac` (`pip install hvac`)
+
+#### Authentification
+Le rôle requiert les variables d'environnement suivantes pour s'authentifier à Vault :
+- `VAULT_ADDR`: L'URL de votre instance Vault.
+- `VAULT_TOKEN`: Un token d'authentification Vault valide.
+- `SSH_PRIVATE_KEY`: La clé privée SSH requise par votre configuration Vault.
+
 
 ### Diagrammes du Projet
 

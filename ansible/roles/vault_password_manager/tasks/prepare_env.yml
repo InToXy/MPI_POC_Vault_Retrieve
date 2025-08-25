@@ -1,0 +1,27 @@
+---
+- name: Gather facts for timestamp
+  setup:
+
+- name: Generate timestamp
+  set_fact:
+    timestamp: "{{ ansible_date_time.day }}-{{ ansible_date_time.month }}-{{ ansible_date_time.year }}_{{ ansible_date_time.hour }}h{{ ansible_date_time.minute }}"
+  when: timestamp is not defined or timestamp == ""
+
+- name: Resolve target hosts from groups if target_host is not provided
+  when: target_host is not defined or target_host == ""
+  block:
+    - name: Extract hosts from groups
+      set_fact:
+        resolved_hosts: "{{ resolved_hosts | default([]) + groups[item] }}"
+      loop: "{{ target_group.split(',') }}"
+      when: item in groups
+      
+    - name: Set target_host fact
+      set_fact:
+        target_host: "{{ resolved_hosts | unique | join(',') }}"
+      when: resolved_hosts is defined
+
+- name: Generate ZIP password if not provided
+  set_fact:
+    zip_password: "{{ lookup('pipe', 'openssl rand -base64 32') }}"
+  when: action == 'retrieve' and (zip_password is not defined or zip_password == "")

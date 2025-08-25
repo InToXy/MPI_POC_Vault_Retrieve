@@ -19,6 +19,9 @@
 #   - Token Vault avec les permissions appropriées
 ################################################################################
 
+- name: Prepare execution environment
+  include_tasks: prepare_env.yml
+
 # Tâche de récupération des mots de passe
 # Activée quand action == "retrieve"
 # Utilise main_vault_retrieve.yml pour le traitement détaillé

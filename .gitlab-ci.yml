@@ -75,49 +75,14 @@ before_script:
     # Configuration Ansible
     - export ANSIBLE_FORCE_COLOR=true
     - export ANSIBLE_HOST_KEY_CHECKING=False
-    - export TZ=Europe/Paris 
+    - export TZ=Europe/Paris
+    
     # Récupération de l'inventaire dynamique
     - git clone ${CUSTOMER_INVENTORY_PROJECT} environment
-    - cd environment 
-
-    # Configuration des cibles
-    - INVENTORY_FILE="${CI_PROJECT_DIR}/environment/00hosts"
-    - if [ ! -f "$INVENTORY_FILE" ]; then echo "Le fichier 00hosts n'existe pas dans le dépôt d'inventaire"; exit 1; fi
-    - export TARGET_USER="${CI_TARGET_USER:-osadmin}"  # Utilisateur par défaut: osadmin
-    
-    # Extraction de la liste des hôtes depuis l'inventaire avec gestion multi-groupes
-    - export TARGET_GROUP="${CI_TARGET_GROUP:-all}"
-    - echo "Groupes ciblés = ${TARGET_GROUP}"
-    - >
-      INVENTORY_FILE="00hosts";
-      group_list=$(echo "$TARGET_GROUP" | tr ',' ' ');
-      hosts_list="";
-      for g in $group_list; do
-        group_hosts=$(awk -v grp="$g" '
-          $0 == "["grp"]" {flag=1; next}
-          /^\[/ {flag=0}
-          flag && NF>=1 {print $1}
-        ' "$INVENTORY_FILE");
-        if [ -n "$group_hosts" ]; then
-          hosts_list="$hosts_list $group_hosts";
-        fi;
-      done;
-      hosts_list=$(echo "$hosts_list" | tr ' ' '\n' | sort -u | grep -v '^$');
-      if [ -z "$hosts_list" ]; then
-        echo "[ERREUR] Aucun hôte trouvé pour les groupes: $TARGET_GROUP";
-        exit 1;
-      fi;
-      TARGET_HOSTS=$(echo "$hosts_list" | tr '\n' ',' | sed 's/,$//')
-
-    - echo "RÉSUMÉ DE LA RECHERCHE"
-    - 'echo "- Groupes demandés : $TARGET_GROUP"'
-    - 'echo "- Liste des hôtes  : $TARGET_HOSTS"'
-    - 'export TARGET_HOST="${CI_TARGET_HOST:-$TARGET_HOSTS}"'
-    - echo "Interrogation des machines = ${TARGET_HOST}"
-    - echo "Utilisateur = ${TARGET_USER}"
 
 # Définition des étapes du pipeline
 stages:
+  - test
   - retrieve_password
   - check_delete
   - confirm_delete
@@ -154,15 +119,15 @@ retrieve_vm_passwords:
   # Exécution du rôle Ansible pour la récupération
   script:
     - cd ${ANSIBLE_ROOT}
-    - export ZIP_PASSWORD=$(openssl rand -base64 32)
     - >- 
       ansible-playbook vault_password_manager.yml 
       -e "action=retrieve" 
-      -e "zip_password=${ZIP_PASSWORD}" 
       -e "tenant_id=${CAV_ID_TENANT}" 
       -e "vault_root_path=${VAULT_ROOT_PATH}" 
-      -e "target_host=${TARGET_HOST}" 
-      -e "target_user=${TARGET_USER}"
+      -e "target_host=${CI_TARGET_HOST}" 
+      -e "target_user=${CI_TARGET_USER}"
+      -e "target_group=${CI_TARGET_GROUP}"
+      -e "inventory_path=${CI_PROJECT_DIR}/environment/00hosts"
 
   rules:
     - if: '$ACTION == "retrieve" || $ACTION == ""'
@@ -182,8 +147,10 @@ check_vm_password:
       -e "action=check_delete" 
       -e "tenant_id=${CAV_ID_TENANT}" 
       -e "vault_root_path=${VAULT_ROOT_PATH}" 
-      -e "target_host=${TARGET_HOST}" 
-      -e "target_user=${TARGET_USER}"
+      -e "target_host=${CI_TARGET_HOST}" 
+      -e "target_user=${CI_TARGET_USER}" 
+      -e "target_group=${CI_TARGET_GROUP}" 
+      -e "inventory_path=${CI_PROJECT_DIR}/environment/00hosts"
   rules:
     - if: '$ACTION == "delete"'
 
@@ -212,8 +179,18 @@ confirm_vm_password:
       -e "action=delete" 
       -e "tenant_id=${CAV_ID_TENANT}" 
       -e "vault_root_path=${VAULT_ROOT_PATH}" 
-      -e "target_host=${TARGET_HOST}" 
-      -e "target_user=${TARGET_USER}"
+      -e "target_host=${CI_TARGET_HOST}" 
+      -e "target_user=${CI_TARGET_USER}" 
+      -e "target_group=${CI_TARGET_GROUP}" 
+      -e "inventory_path=${CI_PROJECT_DIR}/environment/00hosts"
   rules:
     - if: '$ACTION == "delete"'
       when: manual
+
+lint:
+  stage: test
+  image: cytopia/ansible:latest
+  before_script: []
+  script:
+    - pip install ansible-lint
+    - ansible-lint ansible/
