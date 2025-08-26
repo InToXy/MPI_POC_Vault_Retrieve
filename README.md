@@ -25,7 +25,7 @@ Pour utiliser ce rôle, vous devez le déclarer comme une dépendance dans votre
     roles:
       - name: vault_password_manager
         src: git+https://sourcehub.orange-business.com/ocbmca/mpi_poc_vault_retrieve.git
-        version: votre_nom_de_branche # Remplacez par le nom de votre branche, ex: feat/mon-role
+        version: Role_Ansible
     ```
 
 3.  Exécutez la commande suivante pour télécharger et installer le rôle dans votre répertoire `roles/` :
