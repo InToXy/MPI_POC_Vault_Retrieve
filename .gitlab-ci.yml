@@ -120,13 +120,13 @@ retrieve_vm_passwords:
     - cd ${ANSIBLE_ROOT}
     - >- 
       ansible-playbook vault_password_manager.yml 
+      -i ${CI_PROJECT_DIR}/environment/00hosts 
       -e "action=retrieve" 
       -e "tenant_id=${CAV_ID_TENANT}" 
       -e "vault_root_path=${VAULT_ROOT_PATH}" 
       -e "target_host=${CI_TARGET_HOST}" 
       -e "target_user=${CI_TARGET_USER}"
       -e "target_group=${CI_TARGET_GROUP}"
-      -e "inventory_path=${CI_PROJECT_DIR}/environment/00hosts"
 
   rules:
     - if: '$ACTION == "retrieve" || $ACTION == ""'
@@ -143,13 +143,13 @@ check_vm_password:
     - cd ${ANSIBLE_ROOT}
     - >- 
       ansible-playbook vault_password_manager.yml 
+      -i ${CI_PROJECT_DIR}/environment/00hosts 
       -e "action=check_delete" 
       -e "tenant_id=${CAV_ID_TENANT}" 
       -e "vault_root_path=${VAULT_ROOT_PATH}" 
       -e "target_host=${CI_TARGET_HOST}" 
       -e "target_user=${CI_TARGET_USER}" 
       -e "target_group=${CI_TARGET_GROUP}" 
-      -e "inventory_path=${CI_PROJECT_DIR}/environment/00hosts"
   rules:
     - if: '$ACTION == "delete"'
 
