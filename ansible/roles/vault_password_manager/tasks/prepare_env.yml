@@ -12,9 +12,8 @@
   block:
     - name: Extract hosts from groups
       set_fact:
-        resolved_hosts: "{{ resolved_hosts | default([]) + groups[item] }}"
+        resolved_hosts: "{{ resolved_hosts | default([]) + query('inventory_hostnames', item) }}"
       loop: "{{ target_group.split(',') }}"
-      when: item in groups
       
     - name: Set target_host fact
       set_fact:
