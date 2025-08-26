@@ -10,15 +10,29 @@
 - name: Resolve target hosts from groups if target_host is not provided
   when: target_host is not defined or target_host == ""
   block:
+    - name: DEBUG before extracting hosts
+      debug:
+        msg: "Target group is: {{ target_group }}"
+
     - name: Extract hosts from groups
       set_fact:
         resolved_hosts: "{{ resolved_hosts | default([]) + query('inventory_hostnames', item) }}"
       loop: "{{ target_group.split(',') }}"
+      loop_control:
+        loop_var: item
+
+    - name: DEBUG after extracting hosts
+      debug:
+        var: resolved_hosts
       
     - name: Set target_host fact
       set_fact:
         target_host: "{{ resolved_hosts | unique | join(',') }}"
       when: resolved_hosts is defined
+
+    - name: DEBUG after setting target_host
+      debug:
+        var: target_host
 
 - name: Generate ZIP password if not provided
   set_fact:
