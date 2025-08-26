@@ -79,6 +79,9 @@ before_script:
     
     # Récupération de l'inventaire dynamique
     - git clone ${CUSTOMER_INVENTORY_PROJECT} environment
+    - echo "--- Contenu du fichier d'inventaire 00hosts ---"
+    - cat ${CI_PROJECT_DIR}/environment/00hosts
+    - echo "--------------------------------------------"
 
 # Définition des étapes du pipeline
 stages:
