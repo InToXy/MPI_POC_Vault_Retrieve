@@ -191,6 +191,7 @@ lint:
   stage: test
   image: cytopia/ansible:latest
   before_script: []
+  cache: {}
   script:
-    - pip install ansible-lint
+    - pip install --ignore-installed ansible-lint
     - ansible-lint ansible/
