@@ -193,5 +193,5 @@ lint:
   before_script: []
   cache: {}
   script:
-    - pip install --ignore-installed ansible-lint
+    - pip install --ignore-installed "ansible-lint~=25.5.0"
     - ansible-lint ansible/
