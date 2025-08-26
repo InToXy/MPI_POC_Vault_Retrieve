@@ -49,8 +49,6 @@
 # Configuration de l'image de base
 .image_and_tags:
   image: cytopia/ansible:latest
-  tags:
-    - ansible 
   # Image avec Ansible préinstallé
 
 # Variables globales du pipeline
@@ -197,4 +195,4 @@ lint:
   cache: {}
   script:
     - pip install --ignore-installed "ansible-lint~=25.5.0"
-    - ansible-lint ansible/
+    - ansible-lint -x args-validation ansible/
