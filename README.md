@@ -1,202 +1,173 @@
-# Système de Récupération et Suppression des Mots de Passe Vault 
+# Ansible Role: vault_password_manager
 
-[![FR](https://img.shields.io/badge/Langue-FR-blue.svg)](README.md) [![EN](https://img.shields.io/badge/Language-EN-red.svg)](README_EN.md)
+Ce rôle Ansible est un outil puissant pour gérer de manière centralisée et sécurisée les mots de passe de machines virtuelles (VM) stockés dans HashiCorp Vault.
 
-[English version](README_EN.md)
+Il a été conçu pour être simple, robuste et facilement intégrable dans des playbooks Ansible existants.
 
-## Vue d'ensemble | Overview
+## Fonctionnalités Principales
 
-Système sécurisé de récupération et suppression des mots de passe de VM stockés dans HashiCorp Vault via les pipelines GitLab CI/CD, utilisant des rôles Ansible modulaires.
+- **Récupération sécurisée** des identifiants depuis Vault.
+- **Suppression sécurisée** des secrets avec un processus de confirmation en deux étapes (`check_delete` puis `delete`).
+- **Archivage automatique** des secrets avant leur suppression pour garantir la traçabilité.
+- **Export** des mots de passe récupérés dans un fichier ZIP chiffré, avec le mot de passe stocké dans Vault.
+- **Journalisation** des opérations effectuées.
+- **Ciblage flexible** des hôtes via des noms directs (`target_host`) ou des groupes d'inventaire (`target_group`).
 
-### Fonctionnalités Clés
+## Comment ajouter ce rôle à votre projet
 
-- Récupération sécurisée des identifiants depuis Vault
-- Support multi-utilisateurs et multi-hotes
-- Export sécurisé via ZIP chiffré
-- Intégration GitLab CI/CD pour un accès simplifié
-- Ciblage flexible des hôtes par groupes d'inventaire
-- Rapports détaillés succès/échec
-- Export sécurisé au format CSV
-- Suppression sécurisée des secrets avec confirmation
+Pour utiliser ce rôle, vous devez le déclarer comme une dépendance dans votre projet Ansible.
 
-### Sécurisation des Exports
+1.  À la racine de votre projet Ansible, créez ou ouvrez le fichier `requirements.yml`.
+2.  Ajoutez les lignes suivantes pour inclure ce rôle depuis son dépôt Git :
 
-1. **Stockage Sécurisé**
-   - Génération d'un fichier ZIP protégé par mot de passe
-   - Mot de passe unique stocké dans Vault
-   - Format horodaté : `passwords_DD-MM-YYYY_HHhMM.zip`
+    ```yaml
+    # requirements.yml
+    roles:
+      - name: vault_password_manager
+        src: git+https://sourcehub.orange-business.com/ocbmca/mpi_poc_vault_retrieve.git
+        version: votre_nom_de_branche # Remplacez par le nom de votre branche, ex: feat/mon-role
+    ```
 
-2. **Protection des Données**
-   - Chiffrement fort du ZIP
-   - Double sécurisation : ZIP protégé et mot de passe dans Vault
-   - Nettoyage automatique des fichiers temporaires
+3.  Exécutez la commande suivante pour télécharger et installer le rôle dans votre répertoire `roles/` :
 
-### Actions Supportées
+    ```bash
+    ansible-galaxy install -r requirements.yml
+    ```
 
-1. **Récupération des Mots de Passe** (`ACTION=retrieve`)
-   - Action par défaut
-   - Support multi-utilisateurs et multi-hosts
-   - Export en ZIP chiffré
-   - Stockage du mot de passe ZIP dans Vault
-   - Rapport détaillé des opérations
+## Prérequis
 
-2. **Suppression des Secrets** (`ACTION=delete`)
-   - Processus en deux étapes :
-     1. Vérification (`check_delete`)
-     2. Confirmation de suppression (`delete`)
-   - Support multi-hôtes et multi-utilisateurs
-   - Rapport détaillé des suppressions
-
-### Variables CI/CD
-
-#### Variables Obligatoires
-
-| Variable | Description | Exemple |
-|----------|-------------|---------|
-| `CAV_ID_TENANT` | ID du tenant dans Vault | `cav01ev01ocb0006023` |
-
-#### Variables Optionnelles
-
-| Variable | Description | Défaut |
-|----------|-------------|---------|
-| `CI_TARGET_USER` | Compte(s) utilisateur(s) cible(s) | `osadmin` |
-| `CI_TARGET_HOST` | Hôte(s) cible(s) | Tous les hôtes |
-| `CI_TARGET_GROUP` | Groupe(s) d'inventaire | `all` |
-| `ACTION` | Type d'opération | `retrieve` |
-
-### Structure du Projet
-
-```
-project/
-├── ansible/
-│   ├── ansible.cfg
-│   ├── vault_password_manager.yml
-│   ├── roles/
-│   │   └── vault_password_manager/
-│   │       ├── README.md
-│   │       ├── defaults/
-│   │       │   └── main.yml
-│   │       ├── handlers/
-│   │       │   └── main.yml
-│   │       ├── meta/
-│   │       │   └── main.yml
-│   │       ├── tasks/
-│   │       │   ├── main.yml
-│   │       │   ├── main_vault_retrieve.yml
-│   │       │   ├── main_vault_delete.yml
-│   │       │   ├── main_vault_check_delete.yml
-│   │       │   ├── retrieve_password_for_host.yml
-│   │       │   ├── delete_password_for_host.yml
-│   │       │   ├── check_users_for_host.yml
-│   │       │   ├── setup_zip_password.yml
-│   │       │   └── log_operation.yml
-│   │       ├── vars/
-│   │       │   └── main.yml
-│   │       └── tests/
-│   │           ├── inventory
-│   │           └── test.yml
-├── .gitlab-ci.yml
-└── docs/
-```
-
-### Guide d'Utilisation Récupération
-
- **Récupération des Mots de Passe**
-   ```bash
-   # Via interface GitLab CI/CD
-   1. Accéder au pipeline
-   2. Sélectionner ACTION=retrieve
-   3. Spécifier les cibles (hôtes/groupes/utilisateurs)
-   4. Lancer le pipeline
-   5. Récupérer l'artifact ZIP dans les résultats du pipeline
-   6. Récupérer le mot de passe ZIP dans Vault
-   ```
-### Accès aux Fichiers ZIP
-
-1. **Localisation**
-   - Pipeline GitLab > Jobs > Artifacts
-   - Format : `passwords_[DATE]_[HEURE].zip`
-
-2. **Déchiffrement**
-   - Récupérer le mot de passe dans Vault
-   - Chemin : `[vault_root_path]/CAV/[tenant_id]/Vault_Password_Retrieval_System/password_[timestamp]`
-   - Utiliser le mot de passe pour déchiffrer le ZIP
-
-### Guide d'Utilisation Suppression
-**Suppression des Secrets (Processus en 2 étapes)**
-   ```bash
-   # Étape 1 : Vérification
-   1. Accéder au pipeline
-   2. Sélectionner ACTION=delete
-   3. Spécifier les cibles (hôtes/groupes/utilisateurs)
-   4. Lancer le pipeline
-   5. Examiner le rapport de vérification automatique qui liste :
-      - Les secrets trouvés par hôte
-      - Les utilisateurs concernés
-      - Le nombre total de secrets à supprimer
-
-   # Étape 2 : Confirmation
-   6. Le pipeline s'arrête automatiquement à l'étape de confirmation
-   7. Examiner une dernière fois le rapport
-   8. Cliquer sur le bouton "Play" de l'étape de suppression pour confirmer
-   9. Consulter le rapport final de suppression :
-      - Nombre de suppressions réussies
-      - Nombre de secrets non trouvés
-      - Liste des éventuelles erreurs
-   ```
-
-### Nouveautés
-
-- Support multi-groupes d'inventaire
-- Chiffrement fort des exports ZIP
-- Architecture modulaire avec rôles Ansible
-- Meilleure gestion des erreurs 
-- Support de multiples utilisateurs simultanés
-- Diffrentes Stages pour le pipeline de suppression
-
-### Archivage automatique avant suppression
-
-- Les mots de passe supprimés sont automatiquement archivés dans Vault avec un horodatage, garantissant la traçabilité et la possibilité de récupération en cas de besoin.
-- La solution respecte la structure standard des rôles Ansible pour une meilleure maintenabilité.
-- La documentation et les métadonnées du projet ont été enrichies.
-
-### Prérequis
-
-#### Environnement d'Exécution
-Pour exécuter le rôle en local, les outils suivants doivent être installés :
+Avant d'utiliser le rôle, assurez-vous que la machine qui exécute Ansible dispose de :
 - `ansible`
 - `openssl`
-- `git`
 - La collection Ansible `community.hashi_vault` (`ansible-galaxy collection install community.hashi_vault`)
 - La librairie Python `hvac` (`pip install hvac`)
 
-#### Authentification
-Le rôle requiert les variables d'environnement suivantes pour s'authentifier à Vault :
+De plus, les **variables d'environnement suivantes sont nécessaires** pour l'authentification à Vault :
 - `VAULT_ADDR`: L'URL de votre instance Vault.
 - `VAULT_TOKEN`: Un token d'authentification Vault valide.
-- `SSH_PRIVATE_KEY`: La clé privée SSH requise par votre configuration Vault.
 
+## Variables du Rôle
 
-### Diagrammes du Projet
+Personnalisez le comportement du rôle en modifiant les variables suivantes lors de son appel.
 
-#### Pipeline CI/CD Workflow
-![Pipeline Workflow](docs/FlowChart_Pipeline_FR.png)
+### Variables Obligatoires
 
-#### Diagramme de Séquence
-![Sequence Diagram](docs/Sequence_FR.png)
+Les variables suivantes **doivent être définies** pour que le rôle puisse fonctionner :
 
-### Documentation Complémentaire
+| Variable | Description |
+| :--- | :--- |
+| `tenant_id` | L'identifiant unique du tenant dans Vault où se trouvent les secrets. |
+| `vault_root_path`| Le chemin racine des projets dans Vault (ex: `prj_mon_namespace`). |
 
-Pour plus d'informations :
+### Variables Optionnelles
 
-- [Documentation projet Détaillée](docs/technical_documentation.md)
-  * Architecture détaillée
-  * Flux de données
-  * Choix techniques
-  * Bonnes pratiques implémentées
+| Variable | Description | Défaut |
+| :--- | :--- | :--- |
+| `action` | Action à exécuter : `retrieve`, `delete`, ou `check_delete`. | `retrieve` |
+| `target_host` | Hôte(s) cible(s). **Accepte une liste séparée par des virgules** (ex: `"vm1,vm2"`). Si non fourni, le rôle utilise `target_group`. | `""` |
+| `target_group`| Groupe(s) d'inventaire à cibler si `target_host` est vide. **Accepte une liste séparée par des virgules** (ex: `"linux,db"`). | `all` |
+| `target_user` | Compte(s) utilisateur(s) cible(s). **Accepte une liste séparée par des virgules** (ex: `"admin,root"`). | `osadmin` |
+| `zip_password` | Mot de passe pour l'archive ZIP. S'il n'est pas fourni, un mot de passe robuste est généré automatiquement. | `""` |
+| `timestamp` | Horodatage pour les fichiers (généré automatiquement si non fourni). | `""` |
 
-- [Justifications Techniques](docs/technical_choices.md)
-  * Choix d'architecture
-  * Décisions de sécurité
-  * Compromis techniques
-  * Évolutions futures
+## Exemples d'Utilisation Détaillés
+
+Voici comment appeler le rôle dans un playbook pour différents scénarios.
+
+### Scénario 1 : Récupérer le mot de passe `osadmin` pour plusieurs machines
+
+```yaml
+- hosts: localhost
+  connection: local
+  gather_facts: no
+
+  roles:
+    - role: vault_password_manager
+      vars:
+        action: retrieve
+        target_host: "vm-prod-01,vm-prod-02,vm-prod-03"
+        target_user: "osadmin"
+        tenant_id: "cav01ev01ocb0006023"
+        vault_root_path: "prj_my_project"
+```
+
+### Scénario 2 : Récupérer les mots de passe pour plusieurs utilisateurs sur une machine
+
+```yaml
+- hosts: localhost
+  connection: local
+  gather_facts: no
+
+  roles:
+    - role: vault_password_manager
+      vars:
+        action: retrieve
+        target_host: "vm-dev-01"
+        target_user: "admin,root,user_app"
+        tenant_id: "cav01ev01ocb0006023"
+        vault_root_path: "prj_my_project"
+```
+
+### Scénario 3 : Récupérer les mots de passe de tous les hôtes du groupe `linux`
+
+Le rôle utilisera automatiquement le `target_group` car `target_host` n'est pas défini.
+
+```yaml
+- hosts: localhost
+  connection: local
+  gather_facts: no
+
+  roles:
+    - role: vault_password_manager
+      vars:
+        action: retrieve
+        target_group: "linux"
+        tenant_id: "cav01ev01ocb0006023"
+        vault_root_path: "prj_my_project"
+```
+
+### Scénario 4 : Supprimer un secret de manière sécurisée
+
+Le processus se fait en deux temps : d'abord vérifier, puis confirmer la suppression.
+
+**Étape 1 : Vérifier les secrets à supprimer (`check_delete`)**
+
+Ce playbook ne supprime rien, il ne fait qu'afficher ce qui *serait* supprimé.
+
+```yaml
+- hosts: localhost
+  connection: local
+  gather_facts: no
+
+  roles:
+    - role: vault_password_manager
+      vars:
+        action: check_delete
+        target_host: "vm-to-decommission"
+        target_user: "osadmin"
+        tenant_id: "cav01ev01ocb0006023"
+        vault_root_path: "prj_my_project"
+```
+
+**Étape 2 : Confirmer la suppression (`delete`)**
+
+Après avoir examiné le résultat de l'étape 1, lancez ce playbook pour effectuer la suppression.
+
+```yaml
+- hosts: localhost
+  connection: local
+  gather_facts: no
+
+  roles:
+    - role: vault_password_manager
+      vars:
+        action: delete
+        target_host: "vm-to-decommission"
+        target_user: "osadmin"
+        tenant_id: "cav01ev01ocb0006023"
+        vault_root_path: "prj_my_project"
+```
+
+## Licence
+
+MIT
