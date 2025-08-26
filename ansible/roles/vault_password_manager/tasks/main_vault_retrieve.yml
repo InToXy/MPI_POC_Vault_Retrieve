@@ -34,7 +34,7 @@
     success_combinations: []  # Liste des combinaisons hôte/utilisateur réussies
     failed_combinations: []   # Liste des combinaisons hôte/utilisateur en échec
     host_user_passwords: {}   # Stockage temporaire des mots de passe par hôte/utilisateur
-    hosts_list: "{{ target_host.split(',') }}"    # Conversion en liste des hôtes
+    hosts_list: "{{ (resolved_target_host | default(target_host)).split(',') | reject('==', '') | list }}"    # Conversion en liste des hôtes
     users_list: "{{ target_user.split(',') }}"    # Conversion en liste des utilisateurs
 
 ############################################################################

@@ -21,7 +21,7 @@
 # Conversion des chaînes en listes pour le traitement
 - name: Préparation des listes
   set_fact:
-    hosts_list: "{{ target_host.split(',') }}"    # Conversion de la chaîne d'hôtes en liste
+    hosts_list: "{{ (resolved_target_host | default(target_host)).split(',') | reject('==', '') | list }}"    # Conversion de la chaîne d'hôtes en liste
     users_list: "{{ target_user.split(',') }}"    # Conversion de la chaîne d'utilisateurs en liste
 
 # Étape 2: Initialisation des compteurs de suivi

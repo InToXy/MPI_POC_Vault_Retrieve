@@ -25,14 +25,14 @@
       debug:
         var: resolved_hosts
       
-    - name: Set target_host fact
+    - name: Set resolved_target_host fact
       set_fact:
-        target_host: "{{ resolved_hosts | unique | join(',') }}"
+        resolved_target_host: "{{ resolved_hosts | unique | join(',') }}"
       when: resolved_hosts is defined
 
     - name: DEBUG after setting target_host
       debug:
-        var: target_host
+        var: resolved_target_host
 
 - name: Generate ZIP password if not provided
   set_fact:
