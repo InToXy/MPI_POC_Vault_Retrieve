@@ -5,6 +5,9 @@ test_role_simple:
   stage: test
   image: cytopia/ansible:2.13
   tags: [ ansible ]
+  rules:
+    - when: manual
+      allow_failure: false
   id_tokens:
     VAULT_ID_TOKEN:
       aud: $CI_SERVER_URL
@@ -12,7 +15,7 @@ test_role_simple:
   before_script: |
     # Before script block
     echo -e "\e[32m ✅ Setup dependencies \e[0m"
-    apk update && apk add --no-cache sshpass openssh-client vault libcap git py3-pip jq
+    apk update && apk add --no-cache sshpass openssh-client vault libcap git py3-pip jq openssl
     setcap cap_ipc_lock= /usr/sbin/vault
     pip3 install hvac pywinrm pyyaml
     ansible-galaxy collection install ansible.posix community.general community.hashi_vault
@@ -34,6 +37,7 @@ test_role_simple:
 
   script:
     - echo "e[32m ✅ Run playbook e[0m"
+    - export ANSIBLE_FORCE_COLOR=true
     - python -c 'import os, yaml, ast; env = dict(os.environ); [env.__setitem__(k, ast.literal_eval(v)) for k, v in list(env.items()) if v and v.strip().startswith("[") and v.strip().endswith("]") and not ast.literal_eval(v) is None]; print(yaml.dump(env, allow_unicode=True, default_flow_style=False))' > /tmp/ci_variables.yml
     - >
       ansible-playbook
