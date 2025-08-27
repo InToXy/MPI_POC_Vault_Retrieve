@@ -4,6 +4,8 @@ stages:
 test_role_simple:
   stage: test
   image: cytopia/ansible:2.13
+  variables:
+    TZ: "Europe/Paris"
   tags: [ ansible ]
   rules:
     - when: manual
@@ -44,3 +46,8 @@ test_role_simple:
       -i environment/00hosts
       -e "@/tmp/ci_variables.yml"
       playbook.yml
+
+  artifacts:
+    paths:
+      - passwords.zip
+    when: on_success
