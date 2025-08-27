@@ -9,29 +9,28 @@ test_role_simple:
     VAULT_ID_TOKEN:
       aud: $CI_SERVER_URL
 
-  before_script:
-    - echo "e[32m ✅ Setup dependencies e[0m"
-    - apk update && apk add --no-cache sshpass openssh-client vault libcap git py3-pip jq
-    - setcap cap_ipc_lock= /usr/sbin/vault
-    - pip3 install hvac pywinrm pyyaml
-    - ansible-galaxy collection install community.hashi_vault
+  before_script: |
+    # Before script block
+    echo -e "\e[32m ✅ Setup dependencies \e[0m"
+    apk update && apk add --no-cache sshpass openssh-client vault libcap git py3-pip jq
+    setcap cap_ipc_lock= /usr/sbin/vault
+    pip3 install hvac pywinrm pyyaml
+    ansible-galaxy collection install ansible.posix community.general community.hashi_vault
+    git config --global url."https://gitlab-ci-token:$CI_JOB_TOKEN@sourcehub.orange-business.com".insteadOf https://sourcehub.orange-business.com
 
-    - echo "e[32m ✅ Configure Git authentication e[0m"
-    - git config --global url.\"https://gitlab-ci-token:$CI_JOB_TOKEN@sourcehub.orange-business.com\".insteadOf https://sourcehub.orange-business.com
+    echo -e "\e[32m ✅ Fetch Vault token \e[0m"
+    export VAULT_ADDR="https://vault.factory.orange-business.com"
+    if [ -z "$CI_PROJECT_ID" ] || [ -z "$VAULT_ID_TOKEN" ]; then echo -e "\e[31m ❌ Required variables are missing \e[0m"; exit 1; fi
+    export VAULT_TOKEN="$(vault write -field=token auth/sourcehub/login role=project-${CI_PROJECT_ID} jwt=${VAULT_ID_TOKEN})"
+    if [ -z "$VAULT_TOKEN" ]; then echo -e "\e[31m ❌ Vault authentication failed. Check logs above and $CI_PROJECT_ROOT_NAMESPACE in DX Store GitLab project mapping for $CI_PROJECT_ID project ID.\e[0m"; exit 1; fi
 
-    - echo "e[32m ✅ Fetch Vault token e[0m"
-    - export VAULT_ADDR="https://vault.factory.orange-business.com"
-    - if [ -z "$CI_PROJECT_ID" ] || [ -z "$VAULT_ID_TOKEN" ]; then echo "e[31m ❌ Required variables are missing e[0m"; exit 1; fi
-    - export VAULT_TOKEN="$(vault write -field=token auth/sourcehub/login role=project-${CI_PROJECT_ID} jwt=${VAULT_ID_TOKEN})"
-    - if [ -z "$VAULT_TOKEN" ]; then echo "e[31m ❌ Vault authentication failed.e[0m"; exit 1; fi
+    echo -e "\e[32m ✅ Clone playbooks and install roles \e[0m"
+    ansible-galaxy install -r requirements.yml --roles-path roles
 
-    - echo -e "\e[32m ✅ Extract GitLab namespace and construct inventory project URL \e[0m"
-    - export CUSTOMER_INVENTORY_PROJECT=${CI_SERVER_URL}/${CI_PROJECT_ROOT_NAMESPACE}/inventory.git
-    - git clone -b $CI_COMMIT_REF_NAME ${CUSTOMER_INVENTORY_PROJECT} environment 2>/dev/null || git clone ${CUSTOMER_INVENTORY_PROJECT} environment
+    echo -e "\e[32m ✅ Extract GitLab namespace and construct inventory project URL \e[0m"
+    export CUSTOMER_INVENTORY_PROJECT=${CI_SERVER_URL}/${CI_PROJECT_ROOT_NAMESPACE}/inventory.git
+    git clone -b $CI_COMMIT_REF_NAME ${CUSTOMER_INVENTORY_PROJECT} environment 2>/dev/null || git clone ${CUSTOMER_INVENTORY_PROJECT} environment
 
-    
-    - echo "e[32m ✅ Install role from requirements.yml e[0m"
-    - ansible-galaxy install -r requirements.yml --roles-path roles
 
   script:
     - echo "e[32m ✅ Run playbook e[0m"
