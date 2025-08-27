@@ -1,5 +1,12 @@
-- hosts: all
+- hosts: localhost
   connection: local
-  gather_facts: no
+  gather_facts: false
+
   roles:
     - role: vault_password_manager
+      vars:
+        action: retrieve
+        target_host: "Linux-Matheo"
+        target_user: "osadmin"
+        tenant_id: "cav01ev01ocb0006023"
+        vault_root_path: "prj_ocbmca"
