@@ -26,7 +26,7 @@ test_role_simple:
     - if [ -z "$VAULT_TOKEN" ]; then echo "e[31m ❌ Vault authentication failed.e[0m"; exit 1; fi
 
     - echo "e[32m ✅ Clone inventory repository e[0m"
-    - export CUSTOMER_INVENTORY_PROJECT=${CI_SERVER_URL}/${CI_PROJECT_ROOT_NAMESPACE}/inventory.git
+    - export CUSTOMER_INVENTORY_PROJECT="${CI_SERVER_URL//"}/${CI_PROJECT_ROOT_NAMESPACE//"}/inventory.git"
     - git clone ${CUSTOMER_INVENTORY_PROJECT} environment
     
     - echo "e[32m ✅ Install role from requirements.yml e[0m"
