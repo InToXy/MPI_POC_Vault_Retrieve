@@ -1,0 +1,35 @@
+stages:
+  - test
+
+test_role_simple:
+  stage: test
+  image: cytopia/ansible:2.13
+  tags: [ ansible ]
+  id_tokens:
+    VAULT_ID_TOKEN:
+      aud: $CI_SERVER_URL
+
+  before_script:
+    - echo "e[32m ✅ Setup dependencies e[0m"
+    - apk update && apk add --no-cache sshpass openssh-client vault libcap git py3-pip jq
+    - setcap cap_ipc_lock= /usr/sbin/vault
+    - pip3 install hvac pywinrm pyyaml
+    - ansible-galaxy collection install community.hashi_vault
+
+    - echo "e[32m ✅ Fetch Vault token e[0m"
+    - export VAULT_ADDR="https://vault.factory.orange-business.com"
+    - if [ -z "$CI_PROJECT_ID" ] || [ -z "$VAULT_ID_TOKEN" ]; then echo "e[31m ❌ Required variables are missing e[0m"; exit 1; fi
+    - export VAULT_TOKEN="$(vault write -field=token auth/sourcehub/login role=project-${CI_PROJECT_ID} jwt=${VAULT_ID_TOKEN})"
+    - if [ -z "$VAULT_TOKEN" ]; then echo "e[31m ❌ Vault authentication failed.e[0m"; exit 1; fi
+    
+    - echo "e[32m ✅ Install role from requirements.yml e[0m"
+    - ansible-galaxy install -r requirements.yml --roles-path roles
+
+  script:
+    - echo "e[32m ✅ Run playbook e[0m"
+    - python -c 'import os, yaml, ast; env = dict(os.environ); [env.__setitem__(k, ast.literal_eval(v)) for k, v in list(env.items()) if v and v.strip().startswith("[") and v.strip().endswith("]") and not ast.literal_eval(v) is None]; print(yaml.dump(env, allow_unicode=True, default_flow_style=False))' > /tmp/ci_variables.yml
+    - >
+      ansible-playbook
+      -i environment/00hosts
+      -e "@/tmp/ci_variables.yml"
+      playbook.yml

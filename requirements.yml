@@ -1,0 +1,4 @@
+roles:
+  - name: vault_password_manager
+    src: git+https://sourcehub.orange-business.com/ocbmca/mpi_poc_vault_retrieve.git
+    version: Role_Ansible
