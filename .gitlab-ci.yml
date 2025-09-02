@@ -39,6 +39,10 @@ test_role_simple:
 
 
   script:
+    - echo "Heure locale dans le CI (sans TZ):"
+    - date
+    - echo "Heure UTC dans le CI (date -u):"
+    - date -u
     - echo "e[32m ✅ Run playbook e[0m"
     - export ANSIBLE_FORCE_COLOR=true
     - python -c 'import os, yaml, ast; env = dict(os.environ); [env.__setitem__(k, ast.literal_eval(v)) for k, v in list(env.items()) if v and v.strip().startswith("[") and v.strip().endswith("]") and not ast.literal_eval(v) is None]; print(yaml.dump(env, allow_unicode=True, default_flow_style=False))' > /tmp/ci_variables.yml
