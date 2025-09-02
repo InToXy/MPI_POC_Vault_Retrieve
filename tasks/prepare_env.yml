@@ -1,24 +1,11 @@
 ---
-- name: Debug timestamp at start
-  debug:
-    msg: "Timestamp at start: {{ timestamp | default('not defined') }}"
-
 - name: Gather facts for timestamp
   setup:
 
-- name: Get UTC time
-  command: date -u +%Y-%m-%d %H:%M:%S
-  register: utc_time_output
-  when: timestamp is not defined or timestamp == ""
-
-- name: Calculate Paris time from UTC
+- name: Generate timestamp
   set_fact:
-    timestamp: "{{ (utc_time_output.stdout | to_datetime('%Y-%m-%d %H:%M:%S')) + '02:00:00' | to_datetime('%H:%M:%S') | strftime('%d-%m-%Y_%Hh%M') }}"
+    timestamp: "{{ ansible_date_time.day }}-{{ ansible_date_time.month }}-{{ ansible_date_time.year }}_{{ ansible_date_time.hour }}h{{ ansible_date_time.minute }}"
   when: timestamp is not defined or timestamp == ""
-
-- name: Debug timestamp at end
-  debug:
-    msg: "Timestamp at start: {{ timestamp | default('not defined') }}"
 
 - name: Resolve target hosts from groups if target_host is not provided
   when: target_host is not defined or target_host == ""
