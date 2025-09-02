@@ -6,32 +6,14 @@
 - name: Gather facts for timestamp
   setup:
 
-- name: Get date command path
-  command: which date
-  register: which_date_output
-
-- name: Debug date command path
-  debug:
-    msg: "Date command path: {{ which_date_output.stdout }}"
-
-- name: Get date command version
-  command: date --version
-  register: date_version_output
-
-- name: Debug date command version
-  debug:
-    msg: "Date command version: {{ date_version_output.stdout }}"
-
-- name: Generate timestamp in Paris time
-  command: "date '+%Y-%m-%d %H:%M:%S'"
-  register: date_paris
-  environment:
-    TZ: Europe/Paris
+- name: Get UTC time
+  command: date -u +%Y-%m-%d %H:%M:%S
+  register: utc_time_output
   when: timestamp is not defined or timestamp == ""
 
-- name: Set timestamp fact
+- name: Calculate Paris time from UTC
   set_fact:
-    timestamp: "{{ date_paris.stdout | to_datetime('%Y-%m-%d %H:%M:%S') | strftime('%d-%m-%Y_%Hh%M') }}"
+    timestamp: "{{ (utc_time_output.stdout | to_datetime('%Y-%m-%d %H:%M:%S')) + '02:00:00' | to_datetime('%H:%M:%S') | strftime('%d-%m-%Y_%Hh%M') }}"
   when: timestamp is not defined or timestamp == ""
 
 - name: Debug timestamp at end
