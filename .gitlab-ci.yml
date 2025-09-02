@@ -16,6 +16,7 @@ test_role_simple:
 
   before_script: |
     # Before script block
+    export TZ="Europe/Paris"
     echo -e "\e[32m ✅ Setup dependencies \e[0m"
     apk update && apk add --no-cache sshpass openssh-client vault libcap git py3-pip jq openssl zip
     setcap cap_ipc_lock= /usr/sbin/vault
