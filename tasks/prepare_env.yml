@@ -5,22 +5,22 @@
 
 - name: Gather facts for timestamp
   setup:
-- name: Afficher l'heure en UTC
-  command: "date '+%Y-%m-%d %H:%M:%S'"
-  register: date_utc
-  environment:
-    TZ: UTC
 
-- name: Afficher l'heure à Paris
-  command: "date '+%Y-%m-%d %H:%M:%S'"
-  register: date_paris
-  environment:
-    TZ: Europe/Paris
+- name: Get date command path
+  command: which date
+  register: which_date_output
 
-- debug:
-    msg:
-      - "UTC: {{ date_utc.stdout }}"
-      - "Paris: {{ date_paris.stdout }}"
+- name: Debug date command path
+  debug:
+    msg: "Date command path: {{ which_date_output.stdout }}"
+
+- name: Get date command version
+  command: date --version
+  register: date_version_output
+
+- name: Debug date command version
+  debug:
+    msg: "Date command version: {{ date_version_output.stdout }}"
 
 - name: Generate timestamp in Paris time
   command: "date '+%Y-%m-%d %H:%M:%S'"
