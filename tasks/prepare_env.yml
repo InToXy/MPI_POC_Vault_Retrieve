@@ -2,9 +2,14 @@
 - name: Gather facts for timestamp
   setup:
 
-- name: Generate timestamp
+- name: Generate timestamp in Paris time
+  shell: TZ='Europe/Paris' date +%d-%m-%Y_%Hh%M
+  register: paris_time_output
+  when: timestamp is not defined or timestamp == ""
+
+- name: Set timestamp fact
   set_fact:
-    timestamp: "{{ ansible_date_time.day }}-{{ ansible_date_time.month }}-{{ ansible_date_time.year }}_{{ ansible_date_time.hour }}h{{ ansible_date_time.minute }}"
+    timestamp: "{{ paris_time_output.stdout }}"
   when: timestamp is not defined or timestamp == ""
 
 - name: Resolve target hosts from groups if target_host is not provided
