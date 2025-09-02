@@ -1,4 +1,8 @@
 ---
+- name: Debug timestamp at start
+  debug:
+    msg: "Timestamp at start: {{ timestamp | default('not defined') }}"
+
 - name: Gather facts for timestamp
   setup:
 
@@ -11,6 +15,10 @@
   set_fact:
     timestamp: "{{ paris_time_output.stdout }}"
   when: timestamp is not defined or timestamp == ""
+
+- name: Debug timestamp at end
+  debug:
+    msg: "Timestamp at start: {{ timestamp | default('not defined') }}"
 
 - name: Resolve target hosts from groups if target_host is not provided
   when: target_host is not defined or target_host == ""
