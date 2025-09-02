@@ -7,7 +7,9 @@
   setup:
 
 - name: Generate timestamp in Paris time
-  shell: LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 TZ='Europe/Paris' date +%d-%m-%Y_%Hh%M
+  command: date +%d-%m-%Y_%Hh%M
+  environment:
+    TZ: 'Europe/Paris'
   register: paris_time_output
   when: timestamp is not defined or timestamp == ""
 
