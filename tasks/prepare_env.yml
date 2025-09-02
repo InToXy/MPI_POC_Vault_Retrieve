@@ -15,7 +15,7 @@
 
 - name: Set timestamp fact
   set_fact:
-    timestamp: "{{ date_paris.stdout }}"
+    timestamp: "{{ date_paris.stdout | to_datetime('%Y-%m-%d %H:%M:%S') | strftime('%d-%m-%Y_%Hh%M') }}"
   when: timestamp is not defined or timestamp == ""
 
 - name: Debug timestamp at end
