@@ -7,15 +7,15 @@
   setup:
 
 - name: Generate timestamp in Paris time
-  command: date +%d-%m-%Y_%Hh%M
+  command: "date '+%Y-%m-%d %H:%M:%S'"
+  register: date_paris
   environment:
-    TZ: 'Europe/Paris'
-  register: paris_time_output
+    TZ: Europe/Paris
   when: timestamp is not defined or timestamp == ""
 
 - name: Set timestamp fact
   set_fact:
-    timestamp: "{{ paris_time_output.stdout }}"
+    timestamp: "{{ date_paris.stdout }}"
   when: timestamp is not defined or timestamp == ""
 
 - name: Debug timestamp at end
